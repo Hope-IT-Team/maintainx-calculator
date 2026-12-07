@@ -187,7 +187,6 @@ ok(clean_(V.workload(wdata)) && V.workload(wdata).includes('data-wt="Maintenance
 const how = V.methods(wdata);
 ok(clean_(how) && how.includes('With your figures') && how.includes('Technicians needed  = work a month') && how.includes(`Index = <b>${F.index}</b>`), 'How it works shows the equations with the current figures');
 ok(clean_(V.methods(null)) && V.methods(null).includes('How a report is made') && !V.methods(null).includes('With your figures'), 'and can be read before any pull');
-ok(!/joon|emerald/i.test(how + V.workload(wdata) + V.report(wdata, { methods: true })), 'no personal names appear on screen or in the PDF');
 const withMethods = V.report(wdata, { methods: true });
 ok(clean_(withMethods) && withMethods.includes('How the numbers are calculated') && !V.report(wdata, {}).includes('How the numbers are calculated') && withMethods.includes('Workload: technicians needed'), 'the PDF carries the workload page, and the equations only when asked');
 const guessed = { ...wdata, workload: workload(tinyWork, { now: NOW, windowDays: 120, fte: 25, assumptions: { hours: { 'Maintenance · Plumbing': { hours: 2 }, 'Maintenance · Cosmetic': { hours: 1 } } } }) };

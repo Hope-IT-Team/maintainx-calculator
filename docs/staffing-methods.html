@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>How operations leaders size a maintenance team</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0f14;--panel:#121923;--panel2:#18212d;--line:#243040;--ink:#e8eef5;--body:#c3cfdc;--muted:#8a98a9;--mint:#5fe0b0;--amber:#f2c14e;--coral:#ff7b7b;--sky:#6fb3ff}
+*{box-sizing:border-box}html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--body);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:56rem;margin:0 auto;padding:1.5rem 1rem 4rem}
+h1{font-size:1.65rem;line-height:1.2;color:var(--ink);margin:.2rem 0 .4rem}
+h2{font-size:1.15rem;color:var(--ink);margin:2rem 0 .5rem}
+h3{font-size:.98rem;color:var(--ink);margin:.8rem 0 .3rem}
+p{margin:.5rem 0}a{color:var(--sky)}.sub{color:var(--muted)}.small{font-size:.82rem;color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem 1.1rem;margin:.75rem 0}
+.card.good{border-left:4px solid var(--mint)}.card.flag{border-left:4px solid var(--amber)}
+pre{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:.7rem .85rem;white-space:pre-wrap;color:var(--ink);font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.9rem;min-width:32rem}
+th,td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+ul,ol{padding-left:1.25rem}li{margin:.3rem 0}
+@media print{:root{color-scheme:light}html,body{background:#fff;color:#111}.card,pre{background:#fff;border-color:#bbb;color:#111}h1,h2,h3{color:#000}}
+</style>
+</head>
+<body><div class="wrap">
+<p class="small">Hope the Mission &middot; MaintainX Data &middot; research &middot; 2026-12-07 &middot; internal</p>
+<h1>How operations leaders decide how many maintenance staff they need</h1>
+<p class="sub">The question: when should Hope hire maintenance staff, and how many?</p>
+
+<div class="card good">
+<h3>The short answer</h3>
+<p>The standard calculation is <b>hours of work ÷ hours one technician can really deliver</b>. Ratios (square feet or units per technician) are used as a sanity check, and backlog and response times decide <em>when</em> to act. Nobody found a single accepted standard, and nothing specific to shelters or interim housing.</p>
+<p>For Hope, the missing number is <b>how long each kind of work order takes</b>. Until that exists, any headcount is a ratio or a pressure signal, not a requirement.</p>
+</div>
+
+<h2>Method 1: workload hours (the core formula)</h2>
+<pre>Technicians = (repair hours + preventive hours + room turns + on-call + travel + other duties)
+              ÷ productive hours one technician delivers in a year</pre>
+<ul>
+<li>A consultant's staffing study for a California school district (Bureau Veritas) built it this way: task times for each piece of equipment, then divided by <b>1,776</b> productive hours a year (2,080 paid minus 120 vacation, 40 sick, 40 training, 104 holidays). Of that time it assumed <b>37% preventive, 37% repairs, 16% other duties, 10% travel</b>.</li>
+<li>A 2024 fleet-industry article uses the same shape with <b>75% of 2,080 = 1,560</b> hours, and says to use your own measured figure instead. (Vehicle shops, not buildings.)</li>
+<li>A property-software vendor applies it to apartments: reactive orders per unit × units × hours per order, plus preventive, turns, on-call and site work. (Vendor blog; treat its numbers as illustrative.)</li>
+</ul>
+<p>An earlier internal draft used 65% of 2,080 = 1,352 hours. That sits close to the school study's figure once travel and other duties are taken out (about 1,314), so it is a reasonable starting point.</p>
+
+<h3>Why hours per order is the number to get</h3>
+<p class="small">My arithmetic, for every 500 maintenance work orders a month. Not Hope's figures.</p>
+<div class="scroll"><table>
+<thead><tr><th>Average hands-on hours per order</th><th class="n">Technicians at 1,314 h a year</th><th class="n">Technicians at 1,560 h a year</th></tr></thead>
+<tbody>
+<tr><td>1 hour</td><td class="n">4.6</td><td class="n">3.8</td></tr>
+<tr><td>1.5 hours</td><td class="n">6.8</td><td class="n">5.8</td></tr>
+<tr><td>2 hours</td><td class="n">9.1</td><td class="n">7.7</td></tr>
+<tr><td>3 hours</td><td class="n">13.7</td><td class="n">11.5</td></tr>
+</tbody></table></div>
+<p>The answer roughly triples across a plausible range. The one-hour default now in MaintainX cannot be used for this.</p>
+
+<h2>Method 2: ratios (a sanity check, not an answer)</h2>
+<div class="scroll"><table>
+<thead><tr><th>Ratio</th><th>Where it comes from</th><th>How much weight</th></tr></thead>
+<tbody>
+<tr><td><b>1 per 50 units</b></td><td>A HUD-hosted <em>sample</em> housing authority maintenance plan (2018), as a rule of thumb for assisted family housing. It says to adjust for age, condition, contracting, vacancy and backlog; its own example runs 1 per 33.</td><td>Closest to Hope's world, but a sample, not a rule</td></tr>
+<tr><td>About 1 per 100 units</td><td>Commonly cited apartment convention, attributed to the National Apartment Association (2020), which is reported to have been challenged since. I did not read the NAA original.</td><td>Low: private apartments, secondhand</td></tr>
+<tr><td>Square feet by space type</td><td>APPA (university facilities): gross square feet by use, a chosen service level from 1 (showpiece) to 5 (crisis response), adjusted for age, condition, size, building mix and deferred work; contractors subtracted, supervision and extra duties added.</td><td>Sound method; needs floor areas and APPA's own tables, which I did not obtain</td></tr>
+</tbody></table></div>
+<p class="small">My arithmetic: 25 technicians would correspond to about 1,250 units at 1 per 50, or 2,500 at 1 per 100. Compare with Hope's real unit count. Shelter use is probably heavier than private apartments, which would argue for the tighter end; that is my judgement, not a sourced finding.</p>
+
+<h2>Method 3: performance signals (when to act)</h2>
+<ul>
+<li><b>Backlog in weeks of crew time.</b> Maintenance-reliability sources commonly call 2 to 4 weeks of ready work healthy and more than about 6 excessive. These are secondary summaries of SMRP practice; I did not read the SMRP text.</li>
+<li><b>Response targets by priority.</b> The HUD sample uses emergencies within 24 hours, routine within 30 days, room turnover within 20 days. Hope would likely set tighter ones.</li>
+<li><b>Share of work that is planned.</b> APPA describes a spectrum from everything being emergencies to most work being planned. Hope's MaintainX shows almost no preventive orders, so either it is not happening or not recorded. Either way it is a hidden part of the workload.</li>
+<li><b>Hands-on ("wrench") time.</b> Published figures conflict widely, so measure Hope's own rather than borrow one.</li>
+</ul>
+
+<h2>What this means for the calculator</h2>
+<div class="scroll"><table>
+<thead><tr><th>Lens</th><th>Do we have it today?</th><th>What is missing</th></tr></thead>
+<tbody>
+<tr><td>Workload hours</td><td>No</td><td>Hands-on hours per kind of work, productive hours per technician, preventive and turn work not in MaintainX, vendor hours to subtract</td></tr>
+<tr><td>Ratio check</td><td>No</td><td>Units (or floor area) per site</td></tr>
+<tr><td>Performance signals</td><td><b>Yes</b></td><td>Response targets by priority, and due dates on orders</td></tr>
+<tr><td>History pressure index (built now)</td><td>Yes</td><td>It shows pressure, not required headcount: with the workload rate learned from history, "staff needed" scales with the number of staff you type in</td></tr>
+</tbody></table></div>
+
+<h2>Recommended approach</h2>
+<ol>
+<li><b>Get hours per order, fast.</b> Four to six weeks of technicians logging time on completed orders in MaintainX, covering the five or six largest kinds of work. Replace the one-hour default.</li>
+<li><b>Write down productive hours</b> per technician (leave, training, meetings, travel between sites) and agree it with Finance before seeing the result.</li>
+<li><b>Compute workload headcount</b>, adding preventive work and room turns, subtracting work done by vendors.</li>
+<li><b>Check it against units per technician</b> by region or site group. A large disagreement means one input is wrong.</li>
+<li><b>Hire when both agree and performance confirms it</b>: the workload math shows a gap, backlog or response times have been worsening for three months, and scheduling, parts and vendor options have been looked at.</li>
+</ol>
+<div class="card flag">
+<h3>What to avoid</h3>
+<p>Presenting today's "staff needed" figure as a required headcount, or borrowing a ratio as if it were a standard. Both are easy to challenge, and one source says plainly there is no accepted formula for justifying technician counts.</p>
+</div>
+
+<h2>Sources</h2>
+<ul>
+<li><a href="https://files.hudexchange.info/resources/documents/Sample-Public-Housing-Authority-Maintenance-Plan.pdf">HUD Exchange: Sample Public Housing Authority Maintenance Plan (2018)</a> — read</li>
+<li><a href="https://www.nationalacademies.org/cdn/materials/9fba0a52-4056-41ad-850a-eb3454c42db4">APPA staffing guidelines briefing to the National Academies</a> — read</li>
+<li><a href="https://files-backend.assets.thrillshare.com/documents/asset/uploaded_file/3980/Ouesd/15fa41f9-55fc-46cf-ba57-02ce5446f08d/159604.22R000-00A.244_OUESD_Maintenance_Staffi.pdf">Bureau Veritas: Maintenance Staffing Needs Assessment, Oakley school district</a> — read</li>
+<li><a href="https://www.government-fleet.com/10224485/rethinking-the-formula-how-many-technicians-are-needed">Government Fleet: Rethinking the Formula (2024)</a> — read; fleet shops</li>
+<li><a href="https://riooapp.com/blog/maintenance-technician-staffing-ratio">RIOO: How many maintenance technicians do you need?</a> — vendor blog, summarized only</li>
+<li><a href="https://reliamag.com/topics/guides/how-to-manage-maintenance-backlog">ReliaMag: maintenance backlog management</a> and <a href="https://oxmaint.com/industries/property-management/property-maintenance-staffing-technicians-per-unit-ratio">OxMaint: technicians per unit</a> — search summaries only, not read in full</li>
+</ul>
+<p class="small">"Read" means the text was retrieved and checked. Figures marked "my arithmetic" or "my judgement" are mine. No source here is specific to homeless shelters or interim housing, and I did not check funder (LAHSA, County, HUD program) requirements.</p>
+</div></body></html>

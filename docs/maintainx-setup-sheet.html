@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MaintainX setup sheet for reliable maintenance reporting</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0f14;--panel:#121923;--line:#243040;--ink:#e8eef5;--body:#c3cfdc;--muted:#8a98a9;--mint:#5fe0b0;--amber:#f2c14e}
+*{box-sizing:border-box}html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--body);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.page{max-width:56rem;margin:0 auto;padding:1.25rem 1rem 3rem}
+.top{border-bottom:2px solid var(--ink);padding-bottom:.4rem;margin-bottom:.6rem}
+.small{font-size:.8rem;color:var(--muted)}
+h1{font-size:1.4rem;color:var(--ink);margin:.1rem 0 .2rem;line-height:1.2}
+h2{font-size:1rem;color:var(--ink);margin:.9rem 0 .3rem}
+p{margin:.3rem 0}a{color:#6fb3ff}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{text-align:left;vertical-align:top;padding:.35rem .45rem;border-bottom:1px solid var(--line)}
+th{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.num{font-weight:700;color:var(--mint);width:1.6rem}
+td.box{width:3rem;text-align:center;font-size:1.1rem;color:var(--ink)}
+b{color:var(--ink)}
+.path{display:block;font-size:.8rem;color:var(--muted)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:.6rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.55rem .8rem}
+.card.warn{border-left:4px solid var(--amber)}
+ul{margin:.25rem 0;padding-left:1.1rem}li{margin:.15rem 0}
+@page{size:letter;margin:.4in}
+@media print{
+  :root{color-scheme:light;--bg:#fff;--panel:#fff;--line:#cfd6de;--ink:#111;--body:#222;--muted:#55606c;--mint:#1f7a59;--amber:#9a6b00}
+  html,body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{font-size:8.9pt;line-height:1.34}
+  .page{max-width:none;padding:0}
+  h1{font-size:15pt}h2{font-size:10.5pt;margin:7pt 0 2pt}
+  table{font-size:8.6pt}th,td{padding:2.4pt 4pt}th{font-size:7pt}
+  .path{font-size:7.8pt}.small{font-size:7.6pt}
+  .cols{grid-template-columns:1fr 1fr;gap:6pt}
+  .card{border-radius:5pt;padding:4pt 7pt;break-inside:avoid}
+  a{color:#036}
+}
+</style>
+</head>
+<body><div class="page">
+<div class="top">
+  <p class="small">For whoever administers MaintainX &middot; internal &middot; 2026-12-07</p>
+  <h1>MaintainX setup for reliable maintenance reporting</h1>
+  <p>The reports can only show what work orders record. Today finished orders carry no logged time, nearly every estimate is exactly one hour, and the priority field is almost always blank. These steps fix that.</p>
+</div>
+
+<h2>Do these, in this order</h2>
+<table>
+<thead><tr><th></th><th>What to do, and where</th><th>Why it matters</th><th>Done</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td><b>Require time when an order is completed.</b> Turn on <b>Time Tracking Module</b> and <b>Time Tracking Required</b>.<span class="path">Settings &rarr; Features &rarr; Work Orders &rarr; Set Preferences &rarr; Work Order tab &rarr; Time and Cost Tracking. Administrator; listed for Premium and Enterprise plans.</span></td><td>The only source of real hours per kind of work, and so of a headcount you can defend.</td><td class="box">&#9744;</td></tr>
+<tr><td class="num">2</td><td><b>Require a category and a location.</b> Set <b>Categories</b> and <b>Location</b> to <b>Required</b>.<span class="path">Same preferences screen &rarr; Customize Work Order Form &rarr; Required Fields.</span></td><td>Orders without them drop out of department and site figures.</td><td class="box">&#9744;</td></tr>
+<tr><td class="num">3</td><td><b>Pick one way to write categories</b> and use only it: <b>Department - Type Standard</b> or <b>Urgent</b>, <em>or</em> <b>Department - Type - LEVEL 2</b>. Departments: M, IT, V. Write down what each level means.<span class="path">The reports read department and urgency from these names. Before renaming old categories, check on one test category what happens to past orders.</span></td><td>Two styles are in use now, so urgency cannot be compared.</td><td class="box">&#9744;</td></tr>
+<tr><td class="num">4</td><td><b>Schedule preventive work as work orders.</b> Make a template with Template Type <b>Preventive</b> and <b>Add recurrence</b>.<span class="path">Library &rarr; Work Orders &rarr; + New Work Order Template &rarr; Settings tab &rarr; Due Date Settings. Web; Administrator; Premium and Enterprise.</span></td><td>Preventive work is part of the workload and is almost invisible today.</td><td class="box">&#9744;</td></tr>
+<tr><td class="num">5</td><td><b>Give orders a due date</b> by urgency (agree the targets first, e.g. urgent next day). Require <b>Due Date</b> only once the targets exist.<span class="path">Required Fields, as in step 2.</span></td><td>Makes an on-time rate possible. The reports do not show one yet.</td><td class="box">&#9744;</td></tr>
+<tr><td class="num">6</td><td><b>Find where the one-hour estimate comes from</b> (a work order template, an import, or an automatic estimate setting) and remove or correct it.<span class="path">Optional: the calculator already ignores a repeated default.</span></td><td>Stops a placeholder being read as planning.</td><td class="box">&#9744;</td></tr>
+</tbody>
+</table>
+
+<div class="cols" style="margin-top:.6rem">
+<div class="card">
+<h2 style="margin-top:0">Ask technicians to</h2>
+<ul>
+<li>Enter the <b>hands-on time actually spent</b>, not a round guess. The mobile app has <b>Start Timer</b>.</li>
+<li>Close the order the day the work is finished.</li>
+<li>Put it on hold, not open, when waiting for parts or a vendor.</li>
+<li>On a parent order, log time on its sub-orders.</li>
+</ul>
+</div>
+<div class="card warn">
+<h2 style="margin-top:0">Before you switch things on</h2>
+<ul>
+<li>A required field also applies when an order is <b>updated</b>: older open orders may need it filled in before they can be closed. Tell the team first.</li>
+<li>Forced time entry invites "1 hour" on everything. Spot-check weekly.</li>
+<li>Leave <b>Priority</b> optional. If you decide urgency should live there instead of in category names, the calculator needs a change first.</li>
+</ul>
+</div>
+</div>
+
+<h2>Check that it worked (calculator &rarr; Data quality, after six weeks)</h2>
+<table>
+<thead><tr><th>Check on the screen</th><th>Aim for (proposed)</th></tr></thead>
+<tbody>
+<tr><td>Done with no logged time</td><td>Under 20% of orders completed since step 1. The screen counts the whole period, so compare a 30-day pull.</td></tr>
+<tr><td>No category &middot; No location</td><td>Under 5%</td></tr>
+<tr><td>Category not written "Dept - Type"</td><td>Zero</td></tr>
+<tr><td>Workload screen: orders with hours, and share measured</td><td>90% with hours; 60% or more measured or logged. A kind of work needs 5 finished orders with time.</td></tr>
+</tbody>
+</table>
+<p class="small">Once preventive work is in MaintainX (step 4), set "Preventive hours a month not in MaintainX" on the Workload screen back to 0 so it is not counted twice. Menu paths are from MaintainX help pages read on 2026-12-07 (<a href="https://help.getmaintainx.com/work-order-settings">work order settings</a>, <a href="https://help.getmaintainx.com/create-a-work-order-template">templates</a>, <a href="https://help.getmaintainx.com/work-order-form-fields">form fields</a>); they have not been tried in this account, and plan limits may differ.</p>
+</div></body></html>

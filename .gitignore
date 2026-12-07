@@ -4,6 +4,7 @@
 *.key
 *.keychain*
 *.pdf
+!docs/maintainx-setup-sheet.pdf
 *.csv
 *.xlsx
 exports/

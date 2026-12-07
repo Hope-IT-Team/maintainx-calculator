@@ -15,6 +15,25 @@ MaintainX** (it only reads).
 
 ---
 
+## What is in this repository
+
+| File | What it is |
+|---|---|
+| This README | Setup, use, and how it works |
+| [FORMULAS.md](FORMULAS.md) | Every equation, level by level (also inside the app under **How it works**) |
+| [MAINTAINX-SETUP.md](MAINTAINX-SETUP.md) | One-page checklist for whoever administers MaintainX ([printable PDF](docs/maintainx-setup-sheet.pdf)) |
+| [docs/staffing-methods.html](docs/staffing-methods.html) | Research: how operations leaders size a maintenance team |
+| [AGENTS.md](AGENTS.md) | Instructions an AI agent follows when running the calculator |
+
+## Get it
+
+```bash
+git clone git@github.com:Hope-IT-Team/maintainx-calculator.git
+```
+
+Or, on the GitHub page, **Code → Download ZIP**. To update a clone later, run `git pull` inside the folder, then restart
+the calculator. The repository is private: you need to be given access.
+
 ## Contents
 
 1. [What you need](#what-you-need)
