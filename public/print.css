@@ -1,0 +1,74 @@
+/* MaintainX Data: the PDF layout (US letter, light, for paper). Used only by lib/pdf.mjs. */
+@page{size:letter;margin:0.55in 0.55in 0.7in;@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt -apple-system,Helvetica,Arial,sans-serif;color:#666}@bottom-left{content:"MaintainX work orders - internal";font:8pt -apple-system,Helvetica,Arial,sans-serif;color:#666}}
+:root{--ink:#111;--body:#222;--muted:#5b6470;--line:#cfd6de;--panel2:#eef1f5;--mint:#1f8a63;--amber:#9a6b00;--coral:#b3302f;--sky:#2f6fc0}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+html,body{margin:0;padding:0;background:#fff;color:var(--body)}
+body{font:10pt/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+header{border-bottom:2px solid var(--ink);padding-bottom:8pt;margin-bottom:6pt}
+.org{margin:0;font-size:8.5pt;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+h1{margin:2pt 0 4pt;font-size:18pt;color:var(--ink)}
+.meta{margin:2pt 0;font-size:9pt;color:var(--muted)}
+h2{font-size:12.5pt;color:var(--ink);margin:14pt 0 5pt;padding-bottom:2pt;border-bottom:1px solid var(--line);break-after:avoid}
+h3{font-size:10.5pt;color:var(--ink);margin:0 0 3pt;break-after:avoid}
+h4{font-size:10.5pt;color:var(--ink);margin:8pt 0 2pt;break-after:avoid}
+p{margin:3pt 0;orphans:3;widows:3}
+section.keep{break-inside:avoid}
+.card{border:1px solid var(--line);border-radius:6pt;padding:7pt 9pt;margin:5pt 0}
+.card.flag{border-left:3pt solid var(--amber)}.card.good{border-left:3pt solid var(--mint)}.card.stop{border-left:3pt solid var(--coral)}.card.info{border-left:3pt solid var(--sky)}
+.pill{display:inline-block;padding:0 6pt;border-radius:999px;font-size:8pt;font-weight:600;border:1px solid var(--line)}
+.pill.ok{color:var(--mint);border-color:var(--mint)}.pill.warn{color:var(--amber);border-color:var(--amber)}.pill.bad{color:var(--coral);border-color:var(--coral)}
+.small{font-size:8.5pt;color:var(--muted)}.warn{color:var(--amber)}.err{color:var(--coral)}.k{color:var(--ink)}.mt{margin-top:5pt}.flat{margin:0}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6pt;margin:6pt 0;break-inside:avoid}
+.tiles.flat{grid-template-columns:repeat(3,1fr)}
+.tile{border:1px solid var(--line);border-radius:6pt;padding:6pt 8pt;break-inside:avoid}
+.tile b{display:block;font-size:15pt;color:var(--ink);line-height:1.15}
+.tile span{display:block;font-size:8pt;color:var(--muted)}
+.cols{display:grid;grid-template-columns:repeat(2,1fr);gap:7pt}
+.cols>*{min-width:0;break-inside:avoid}.cols .card{margin:0}
+.index{display:flex;gap:12pt;align-items:center}.index .big{font-size:30pt;font-weight:700;color:var(--ink);line-height:1;white-space:nowrap;flex:none}.index .big small{font-size:10pt;color:var(--muted);font-weight:400}
+.row{display:flex;gap:6pt;align-items:center}.grow{flex:1}.pscore{font-size:13pt;color:var(--ink);min-width:24pt}
+.meter{height:7pt;border-radius:4pt;background:var(--panel2);overflow:hidden}.meter i{display:block;height:100%}
+.drv{display:grid;grid-template-columns:1fr auto;gap:0 8pt;font-size:8.5pt;margin:2pt 0}.drv .v{text-align:right;color:var(--ink)}
+.aging{display:grid;gap:3pt}.aging div{display:grid;grid-template-columns:52pt 1fr 30pt;gap:6pt;align-items:center;font-size:9pt}
+.aging .bar{height:8pt;background:var(--panel2);border-radius:4pt;overflow:hidden}.aging .bar i{display:block;height:100%;background:var(--sky)}
+.scroll{overflow:visible}
+table{width:100%;border-collapse:collapse;font-size:8.8pt;margin:3pt 0}
+thead{display:table-header-group}
+tr{break-inside:avoid}
+th,td{text-align:left;padding:2pt 5pt;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+th{font-size:7.5pt;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);overflow-wrap:normal;word-break:normal}
+td.n,th.n{text-align:right;overflow-wrap:normal;white-space:nowrap}
+th.n{white-space:normal}
+tbody tr:nth-child(even) td{background:#f7f9fb}
+svg.chart{width:100%;height:auto;max-height:1.6in;display:block}
+svg .c{fill:var(--sky)}svg .d{fill:var(--mint)}svg .ax{stroke:var(--line)}svg text{fill:var(--muted);font-size:11px}svg .p{opacity:.45}
+.legend{display:flex;gap:12pt;font-size:8.5pt}.legend i{display:inline-block;width:7pt;height:7pt;border-radius:2pt;margin-right:3pt}.sw-c{background:var(--sky)}.sw-d{background:var(--mint)}
+ul.plain,ol.plain{margin:3pt 0;padding-left:14pt}li{margin:1.5pt 0}
+.answer strong{color:var(--ink)}
+.pre{white-space:pre-wrap;font:inherit;margin:0}
+section.appendix{font-size:9.2pt;line-height:1.36}section.appendix h2{margin-top:9pt}section.appendix .card{padding:6pt 8pt}
+
+/* At-a-glance report, 2026-12-07 */
+section.newpage{break-before:page}
+.screenonly{display:none}
+.pill.info{color:var(--sky);border-color:var(--sky)}
+h3{margin-top:7pt}
+table.answers{font-size:9.4pt}table.answers th{width:92pt;text-transform:none;letter-spacing:0;font-size:9.4pt;color:var(--ink)}
+table.answers tr:last-child th,table.answers tr:last-child td{border-bottom:0}
+table.answers tbody tr:nth-child(even) td{background:none}
+.aging.wide div{grid-template-columns:108pt 1fr 24pt;font-size:8.4pt}
+svg .l1{fill:none;stroke:var(--sky);stroke-width:2}svg .l2{fill:none;stroke:var(--mint);stroke-width:2}
+svg .lt{fill:none;stroke:var(--amber);stroke-width:1.5;stroke-dasharray:5 4}svg .lf{fill:none;stroke:var(--amber);stroke-width:2}
+svg .band{fill:var(--amber);opacity:.18}
+svg.chart{max-height:2.2in}
+
+/* fit page one (checked on rendered pages, 2026-12-07) */
+.pill{white-space:nowrap}
+header{padding-bottom:5pt;margin-bottom:2pt}h1{font-size:16pt;margin:1pt 0 2pt}
+h2{margin:9pt 0 4pt}h3{margin:6pt 0 2pt}
+.card{margin:3pt 0;padding:5pt 8pt}
+table.answers{font-size:9pt;margin:0}table.answers th{font-size:9pt}table.answers th,table.answers td{padding:1.6pt 5pt}
+.tiles{margin:4pt 0;gap:5pt}.tile{padding:4pt 7pt}.tile b{font-size:13pt}
+.aging.wide{gap:2pt}.aging.wide div{grid-template-columns:122pt 1fr 24pt}
+.checks table{font-size:8pt;margin:2pt 0}.checks th,.checks td{padding:1.1pt 4pt;line-height:1.22}.checks .small{font-size:7.1pt;line-height:1.2}.checks .card{padding:3pt 8pt;font-size:8.4pt}.checks .pill{font-size:7pt}
+.checks ul.plain{margin:1pt 0}.checks li{margin:0}.checks h3{margin:4pt 0 1pt}

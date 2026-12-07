@@ -1,0 +1,18 @@
+{
+  "name": "maintainx-calculator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "On-demand maintenance work order calculator: pulls from MaintainX (read-only) and produces KPI, site and hiring-signal reports.",
+  "scripts": {
+    "start": "node server.mjs",
+    "report": "node cli.mjs report",
+    "key:set": "node cli.mjs key set",
+    "key:status": "node cli.mjs key status",
+    "key:remove": "node cli.mjs key remove",
+    "check": "node cli.mjs check",
+    "build:app": "bash scripts/build-app.sh",
+    "test": "node test/run-tests.mjs && node test/ai-tests.mjs && node test/cli-tests.mjs"
+  },
+  "engines": { "node": ">=18" }
+}

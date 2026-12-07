@@ -1,0 +1,12 @@
+# never commit keys or anything pulled from MaintainX
+.env
+.env.*
+*.key
+*.keychain*
+*.pdf
+*.csv
+*.xlsx
+exports/
+*.log
+node_modules/
+.DS_Store
