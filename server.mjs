@@ -19,6 +19,8 @@ import { pullWorkOrders, MxError, redact, resolveBase } from './lib/mx-client.mj
 import { analyze } from './lib/kpi.mjs';
 import { buildPrintHtml, renderPdf, openOnThisMac } from './lib/pdf.mjs';
 import { hiring } from './lib/hiring.mjs';
+import { workload } from './lib/workload.mjs';
+import { loadAssumptions, saveAssumptions } from './lib/assumptions.mjs';
 import { readKey, keySource } from './lib/key.mjs';
 import os from 'node:os';
 import { listModels, buildData, buildMessages, fingerprint, approxTokens, worstCaseUsd, checkClaims, restoreSiteNames, runChat, DEFAULT_MODEL, MAX_OUTPUT_TOKENS } from './lib/ai.mjs';
@@ -63,7 +65,12 @@ let last = null;       // { orders, settings, now, truncated, notes, meta, site,
 // Added 2026-12-07 ("sr director needs to pull reports on demand"): the pulled orders stay IN MEMORY so a site view or a
 // different forecast can be made without another pull. No titles, names or descriptions are in them. Never written to disk.
 const siteOf = (o) => (o.location && o.location.name) || 'No location';
-const view = () => ({ meta: last.meta, report: last.report, hiring: last.hiring, site: last.site, sites: last.sites, settings: last.settings });
+const view = () => ({ meta: last.meta, report: last.report, hiring: last.hiring, workload: last.workload, assumptions: last.assumptions, site: last.site, sites: last.sites, settings: last.settings });
+// the workload headcount follows the same department and staff number as the hiring signal, and is team-wide too
+function workloadNow() {
+  if (last.site) return null;
+  return workload(last.orders, { now: last.now, windowDays: last.settings.windowDays, dept: last.hiring && last.hiring.dept, fte: (last.hiring && last.hiring.fte) || last.settings.fte, assumptions: last.assumptions });
+}
 // section settings from the dashboard: the needs-help rules, which department the trend reads, how far it looks
 function sectionPrefs(body, current = {}) {
   const within = (v, lo, hi) => (v !== '' && v != null && Number.isFinite(Number(v)) && Number(v) >= lo && Number(v) <= hi ? Number(v) : null);
@@ -88,6 +95,7 @@ function setView(site) {
   // the hiring signal is about the whole team, so it is not shown for a single site
   // keep the levels the person set: switching to a site and back must not silently reset the forecast
   last.hiring = site ? null : forecastFor(orders);
+  last.workload = workloadNow();
 }
 function forecastFor(orders) {
   const d = last.dials || {};
@@ -121,12 +129,12 @@ async function ai(url, body, res) {
   if (url.pathname === '/api/hiring') {
     if (last.site) return fail(res, 400, 'The hiring signal is for the whole team. Choose "All sites".');
     last.dials = dials(body);
-    last.hiring = forecastFor(last.viewOrders); preview = null;
+    last.hiring = forecastFor(last.viewOrders); last.workload = workloadNow(); preview = null;
     return send(res, 200, view());
   }
   const question = String(body.question || '').slice(0, 600);
   if (url.pathname === '/api/ai/preview') {
-    const { data, siteMap } = buildData(last.report, { includeSiteNames: body.includeSiteNames === true, hiring: last.hiring });
+    const { data, siteMap } = buildData(last.report, { includeSiteNames: body.includeSiteNames === true, hiring: last.hiring, workload: last.workload });
     const messages = buildMessages(data, question);
     preview = { id: fingerprint(messages), messages, data, siteMap, question };
     return send(res, 200, { previewId: preview.id, messages, approxTokens: approxTokens(messages), maxOutputTokens: MAX_OUTPUT_TOKENS });
@@ -169,6 +177,26 @@ function settings(body) {
 async function handle(req, res) {
   const url = new URL(req.url, `http://${HOST}:${PORT}`);
   lastSeen = Date.now();
+  if (url.pathname === '/api/assumptions') {
+    if (!sameOrigin(req)) return fail(res, 403, 'This server only answers its own page.');
+    if (req.method === 'GET') {
+      try { return send(res, 200, { assumptions: await loadAssumptions() }); } catch (e) { return fail(res, 500, e.message); }
+    }
+    if (req.method !== 'POST') return fail(res, 404, 'Not found.');
+    if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json')) return fail(res, 415, 'Send JSON.');
+    let body; try { body = await readBody(req, 128 * 1024); } catch (e) { return fail(res, e.code === 413 ? 413 : 400, 'That request could not be read.'); }
+    try {
+      const current = await loadAssumptions();
+      // hours are merged one kind of work at a time; a blank entry removes that one
+      const hours = { ...current.hours };
+      for (const [name, entry] of Object.entries(body.hours && typeof body.hours === 'object' ? body.hours : {})) {
+        if (!entry || entry.hours === '' || entry.hours == null) delete hours[name]; else hours[name] = entry;
+      }
+      const saved = await saveAssumptions({ ...current, ...body, hours });
+      if (last) { last.assumptions = saved; last.workload = workloadNow(); preview = null; return send(res, 200, view()); }
+      return send(res, 200, { assumptions: saved });
+    } catch (e) { return fail(res, 500, e && e.message ? e.message : 'The assumptions could not be saved.'); }
+  }
   if (req.method === 'GET' && url.pathname === '/api/current') {
     // reloading the page should not lose the figures already pulled into memory
     if (!sameOrigin(req)) return fail(res, 403, 'This server only answers its own page.');
@@ -224,7 +252,8 @@ async function handle(req, res) {
       const pulled = await pullWorkOrders({ key, orgId, windowStartIso: new Date(now.getTime() - s.windowDays * 864e5).toISOString(), maxOrders: MAX_ORDERS });
       key = ''; // drop our reference; nothing else ever held it
       const meta = { source: 'live', pulledAt: now.toISOString(), ordersFetched: pulled.orders.length, pages: pulled.pages, truncated: pulled.truncated, notes: pulled.notes, seconds: pulled.seconds };
-      last = { orders: pulled.orders, settings: s, now, truncated: pulled.truncated, notes: pulled.notes, meta, sites: [...new Set(pulled.orders.map(siteOf))].sort() }; preview = null;
+      const assumptions = await loadAssumptions();
+      last = { assumptions, orders: pulled.orders, settings: s, now, truncated: pulled.truncated, notes: pulled.notes, meta, sites: [...new Set(pulled.orders.map(siteOf))].sort() }; preview = null;
       setView('');
       return send(res, 200, view());
     } catch (e) {

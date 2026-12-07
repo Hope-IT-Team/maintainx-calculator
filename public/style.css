@@ -120,3 +120,10 @@ ul.plain,ol.plain{margin:.3rem 0;padding-left:1.2rem}li{margin:.25rem 0}
   .panel{padding:.8rem .75rem}
   .aging div{grid-template-columns:minmax(6rem,9rem) 1fr 2.6rem}
 }
+
+/* workload editor and "How it works" */
+input.hours{width:6.5rem;padding:.3rem .45rem}
+td input[type="checkbox"]{width:auto}
+pre.eq{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:.7rem .85rem;margin:.3rem 0 .6rem;overflow-x:auto;color:var(--ink);font:.8rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre}
+.live{background:var(--panel2);border-left:3px solid var(--mint);border-radius:6px;padding:.45rem .7rem;font-size:.86rem}
+@media (max-width:40rem){pre.eq{white-space:pre-wrap;font-size:.72rem}input.hours{width:4.8rem}}

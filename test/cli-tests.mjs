@@ -36,7 +36,7 @@ if (process.platform === 'darwin') {
 
 console.log('Command line against a fake MaintainX');
 const mx = await startFake({ orders: liveShapedOrders({ now: new Date() }), token: KEY });
-const base = { ...process.env, MX_TEST_BASE: `http://127.0.0.1:${mx.port}/v1`, MAINTAINX_API_KEY: KEY, MXC_KEYCHAIN: '/nonexistent/test.keychain', EXPORT_DIR: path.join(tmp, 'out'), NO_OPEN: '1' };
+const base = { ...process.env, MX_TEST_BASE: `http://127.0.0.1:${mx.port}/v1`, MAINTAINX_API_KEY: KEY, MXC_KEYCHAIN: '/nonexistent/test.keychain', EXPORT_DIR: path.join(tmp, 'out'), ASSUMPTIONS_FILE: path.join(tmp, 'assumptions.json'), NO_OPEN: '1' };
 const cli = (args, env = {}) => new Promise((resolve) => {
   const c = spawn(process.execPath, ['cli.mjs', ...args], { cwd: ROOT, env: { ...base, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   let out = '', err = ''; c.stdout.on('data', (d) => (out += d)); c.stderr.on('data', (d) => (err += d));
@@ -71,6 +71,17 @@ const bad = await cli(['report', '--fte', '25', '--colour', 'blue']);
 ok(bad.code === 1 && /Unknown option/.test(bad.err), 'an unknown option is refused, not ignored');
 const wrong = await cli(['check'], { MAINTAINX_API_KEY: 'eyJWRONG-abcdefghijklmnop' });
 ok(wrong.code === 1 && /refused the key/.test(wrong.err) && !wrong.all.includes('eyJWRONG'), 'a wrong key is reported without echoing it');
+ok(/Workload method: no headcount yet/.test(text.out) && /hours still needed for/.test(text.out), 'with no hours saved it says so and names the kinds of work that need them');
+ok((await cli(['hours', 'list'])).out.includes('No hours saved yet'), 'hours list starts empty');
+ok((await cli(['hours', 'set', 'Maintenance · Cosmetic', '1.5'])).code === 0 && (await cli(['hours', 'set', 'Maintenance · Plumbing', '2.5', '--measured'])).code === 0, 'hours can be set');
+const listed = await cli(['hours', 'list']);
+ok(/2.5 h\s+measured\s+Maintenance · Plumbing/.test(listed.out) && /1.5 h\s+estimate\s+Maintenance · Cosmetic/.test(listed.out), 'and are listed with measured or estimate', listed.out);
+for (const name of JSON.parse(json.out).workload.rows.map((r) => r.name)) await cli(['hours', 'set', name, '2']);
+const full = await cli(['report', '--fte', '25']);
+ok(/Workload method: [0-9.]+ technicians needed/.test(full.out), 'with every kind of work covered a headcount appears', full.out.slice(0, 600));
+ok((await cli(['assume', 'travelPct=20', 'units=1200'])).out.includes('travelPct=20'), 'the technician year can be changed');
+ok((await cli(['assume', 'travelPct=500'])).code === 1 && (await cli(['assume', 'colour=blue'])).code === 1, 'out-of-range and unknown settings are refused');
+ok((await cli(['hours', 'remove', 'Maintenance · Plumbing'])).code === 0 && !(await cli(['hours', 'list'])).out.includes('Plumbing\n'), 'hours can be removed');
 ok(![help, text, json, one, check, sites].some((r) => r.all.includes(KEY)), 'the key appears in no output');
 ok(mx.seen.every((r) => r.method === 'GET'), 'only GET requests reached MaintainX');
 

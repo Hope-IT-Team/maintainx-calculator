@@ -20,6 +20,18 @@ node cli.mjs report --fte <N> --json
 - What-ifs: `--dept`, `--per-person`, `--growth`, `--new-sites`, `--size`, `--ahead`, `--clear`, `--weighted`.
 - Each run pulls fresh from MaintainX (under a minute). Put several questions into one run where you can.
 
+## Hours of work (the workload headcount)
+
+```bash
+node cli.mjs hours list
+```
+
+- Save hours only when the person gives you the number: `node cli.mjs hours set "<kind>" <hours> [--measured]`.
+  Use `--measured` only if they say it was timed. **Never make up hours**, even as a placeholder.
+- The kind-of-work name must match the report exactly. `node cli.mjs assume key=value` sets the technician's year,
+  preventive work, turns, on-call, contractors and units.
+- When the output says no headcount yet, say which kinds of work still need hours. Do not estimate the headcount yourself.
+
 ## Rules
 
 1. **Never ask for the MaintainX key, and never read it.** Do not run `security find-generic-password`, print
@@ -36,6 +48,7 @@ node cli.mjs report --fte <N> --json
 - **Lead with the answer**, in plain words, then the few numbers behind it.
 - **Repeat every WARNING and NOTE** the run prints. If it says hours or estimates are unusable, do not quote
   utilization, backlog hours or a headcount-by-hours figure, and do not invent one.
+- A workload headcount from estimates, or with no preventive or turn work added, is a draft. Say so.
 - The hiring signal: give the index, the band, how many months in a row it has been at 70+, and the assumptions
   (department counted, staff number, sustainable orders per person, growth, new sites). It can show demand outrunning
   the team; it **cannot** show the team is too large, so never say that.

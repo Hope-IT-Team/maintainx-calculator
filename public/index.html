@@ -15,12 +15,14 @@
     <nav id="nav" aria-label="Sections">
       <button type="button" data-go="overview">Overview</button>
       <button type="button" data-go="hiring">Hiring</button>
+      <button type="button" data-go="workload">Workload</button>
       <button type="button" data-go="trends">Trends</button>
       <button type="button" data-go="sites">Sites</button>
       <button type="button" data-go="work">Work types</button>
       <button type="button" data-go="quality">Data quality</button>
       <button type="button" data-go="briefing">AI briefing</button>
       <button type="button" data-go="setup">Data &amp; settings</button>
+      <button type="button" data-go="methods">How it works</button>
     </nav>
     <p class="side-note">Read-only. Runs on this computer.</p>
   </aside>
@@ -67,10 +69,12 @@
           <p class="small">Page one (the answers) is always included.</p>
           <div class="checks-row" id="include">
             <label><input type="checkbox" data-include="hiring" checked> Hiring</label>
+            <label><input type="checkbox" data-include="workload" checked> Workload</label>
             <label><input type="checkbox" data-include="trends" checked> Trends</label>
             <label><input type="checkbox" data-include="sites" checked> Sites</label>
             <label><input type="checkbox" data-include="work" checked> Work types</label>
             <label><input type="checkbox" data-include="quality" checked> Data quality</label>
+            <label><input type="checkbox" data-include="methods"> How the numbers are calculated</label>
           </div>
         </article>
       </section>
@@ -107,6 +111,28 @@
         </details>
         <div id="v-hiring"></div>
       </section>
+
+      <section data-view="workload" class="view">
+        <details class="settings needs-data" id="workSettings"><summary>Workload settings: a technician's year, other work, units</summary>
+          <form class="controls" id="wf" autocomplete="off">
+            <div><label for="a-paidHours">Paid hours a year</label><input id="a-paidHours" type="number" min="500" max="3000"></div>
+            <div><label for="a-timeOffHours">Time off and training, hours a year</label><input id="a-timeOffHours" type="number" min="0" max="1500"></div>
+            <div><label for="a-travelPct">Travel between sites (%)</label><input id="a-travelPct" type="number" min="0" max="80"></div>
+            <div><label for="a-otherPct">Other duties (%)</label><input id="a-otherPct" type="number" min="0" max="80"></div>
+            <div><label for="a-pmHoursMonth">Preventive hours a month not in MaintainX</label><input id="a-pmHoursMonth" type="number" min="0"></div>
+            <div><label for="a-turnsMonth">Room turns a month</label><input id="a-turnsMonth" type="number" min="0"></div>
+            <div><label for="a-turnHours">Hours per room turn</label><input id="a-turnHours" type="number" min="0" step="0.25"></div>
+            <div><label for="a-onCallHoursMonth">On-call and recurring hours a month</label><input id="a-onCallHoursMonth" type="number" min="0"></div>
+            <div><label for="a-contractorPct">Share of these orders done by contractors (%)</label><input id="a-contractorPct" type="number" min="0" max="100"></div>
+            <div><label for="a-units">Units served (for the ratio check)</label><input id="a-units" type="number" min="0"></div>
+            <div class="check"><label><input type="checkbox" id="a-includeNoCategory"> Count orders with no category</label></div>
+            <div class="actions"><button type="submit" class="primary">Save and recalculate</button><span class="small">The department and staff number come from the Hiring settings.</span></div>
+          </form>
+        </details>
+        <div id="v-workload"></div>
+      </section>
+
+      <section data-view="methods" class="view"><div id="v-methods"></div></section>
 
       <section data-view="trends" class="view">
         <details class="settings needs-data"><summary>Trend settings</summary>

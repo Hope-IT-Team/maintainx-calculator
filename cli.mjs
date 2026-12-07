@@ -4,6 +4,8 @@
 import { pullWorkOrders } from './lib/mx-client.mjs';
 import { analyze } from './lib/kpi.mjs';
 import { hiring } from './lib/hiring.mjs';
+import { workload } from './lib/workload.mjs';
+import { loadAssumptions, saveAssumptions, assumptionsFile, DEFAULTS } from './lib/assumptions.mjs';
 import { drawReport } from './lib/draw.mjs';
 import { buildPrintHtml, renderPdf, openOnThisMac } from './lib/pdf.mjs';
 import { readKey, keySource, saveKey, removeKey } from './lib/key.mjs';
@@ -16,6 +18,10 @@ const USAGE = `MaintainX Calculator
   node cli.mjs check                      does the key work?
   node cli.mjs sites                      list site names
   node cli.mjs report --fte 25            the answers, in text
+  node cli.mjs hours list                 hands-on hours saved per kind of work
+  node cli.mjs hours set "Maintenance · Plumbing" 2.5 --measured   (leave off --measured for an estimate)
+  node cli.mjs hours remove "Maintenance · Plumbing"
+  node cli.mjs assume travelPct=12 otherPct=10 units=1200          the technician's year and other work
 
 Report options
   --fte N            maintenance staff doing these work orders (required)
@@ -98,11 +104,12 @@ async function report(opts) {
     perFte: number(opts['per-person'], 'per-person', 0.1, 10000), growthPct: number(opts.growth, 'growth', -90, 500),
     newSites: number(opts['new-sites'], 'new-sites', 0, 200), siteSize: opts.size, months: number(opts.ahead, 'ahead', 3, 12), clearMonths: number(opts.clear, 'clear', 1, 36),
   });
+  const work = site ? null : workload(orders, { now, windowDays: days, dept: forecast && forecast.dept, fte, assumptions: await loadAssumptions() });
   const meta = { source: 'live', pulledAt: now.toISOString(), ordersFetched: pulled.orders.length, pages: pulled.pages, truncated: pulled.truncated, notes: pulled.notes, seconds: pulled.seconds };
 
   let saved = null;
   if (opts.pdf) {
-    const { html, errors } = await drawReport({ meta, report: r, hiring: forecast, site });
+    const { html, errors } = await drawReport({ meta, report: r, hiring: forecast, workload: work, site });
     if (errors.length || !html) die('The report could not be drawn for the PDF.');
     const doc = await buildPrintHtml({ report: r, site, notes: meta.notes, reportHtml: html, aiHtml: '' });
     const slug = site ? `_${site.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)}` : '';
@@ -111,7 +118,7 @@ async function report(opts) {
   }
 
   if (opts.json) {
-    console.log(JSON.stringify({ meta, site: site || null, asOf: r.asOfPacific, windowDays: r.windowDays, warnings: r.warnings, glance: r.glance, hiring: forecast, regression: r.regression.available ? { models: r.regression.models, forecast: r.regression.forecast, weeksUsed: r.regression.weeksUsed } : r.regression, dataChecks: r.checks, pdf: saved }, null, 2));
+    console.log(JSON.stringify({ meta, site: site || null, asOf: r.asOfPacific, windowDays: r.windowDays, warnings: r.warnings, glance: r.glance, hiring: forecast, workload: work, regression: r.regression.available ? { models: r.regression.models, forecast: r.regression.forecast, weeksUsed: r.regression.weeksUsed } : r.regression, dataChecks: r.checks, pdf: saved }, null, 2));
     return;
   }
   const G = r.glance;
@@ -129,6 +136,13 @@ async function report(opts) {
       console.log(`  one person sustains ${forecast.perFte} a month (${forecast.perFteSource}); growth ${forecast.growthPct}% a year`);
       console.log(`  ahead: ${forecast.forecast.map((f) => `m${f.monthsAhead}=${f.staffNeeded}`).join('  ')}`);
     }
+  }
+  if (work && work.available) {
+    console.log(work.complete
+      ? `Workload method: ${work.technicians} technicians needed (${work.low} to ${work.high}) against ${work.fte}; ${work.monthlyHours} hours of work a month ÷ ${work.productiveMonth} per technician; ${pc(work.measuredShare)} measured.`
+      : `Workload method: no headcount yet. Hours are set for ${pc(work.coverage)} of orders (90% needed); at least ${work.atLeast} technicians so far.`);
+    const missing = work.rows.filter((x) => x.hours == null).slice(0, 6);
+    if (missing.length) console.log(`  hours still needed for: ${missing.map((x) => `"${x.name}" (${x.perMonth}/month)`).join(', ')}`);
   }
   console.log(`\nDepartments\n${table(G.departments)}`);
   if (G.help.length) console.log(`\nWhere help is needed most\n${table(G.help)}`);
@@ -153,6 +167,37 @@ try {
     for (const o of new Map(p.orders.map((x) => [x.id, x])).values()) counts.set(siteOf(o), (counts.get(siteOf(o)) || 0) + 1);
     for (const [name, n] of [...counts].sort((a, b) => a[0].localeCompare(b[0]))) console.log(`${String(n).padStart(6)}  ${name}`);
   } else if (command === 'report') await report(parse(rest));
+  else if (command === 'hours') {
+    const [action, name, value, flag] = rest;
+    const current = await loadAssumptions();
+    if (action === 'list') {
+      const entries = Object.entries(current.hours);
+      console.log(entries.length ? entries.map(([k, v]) => `${String(v.hours).padStart(6)} h  ${v.measured ? 'measured' : 'estimate'}  ${k}`).join('\n') : 'No hours saved yet. The report lists the kinds of work that need them.');
+      console.log(`(file: ${assumptionsFile()})`);
+    } else if (action === 'set') {
+      const hours = number(value, 'hours', 0.05, 80);
+      if (!name || hours == null || (flag && flag !== '--measured')) die('Use:  node cli.mjs hours set "Maintenance · Plumbing" 2.5 [--measured]');
+      await saveAssumptions({ ...current, hours: { ...current.hours, [name]: { hours, measured: flag === '--measured' } } });
+      console.log(`Saved: ${name} = ${hours} h (${flag === '--measured' ? 'measured' : 'estimate'}). The name must match the report exactly.`);
+    } else if (action === 'remove') {
+      if (!current.hours[name]) die(`No saved hours for "${name}".`);
+      const next = { ...current.hours }; delete next[name];
+      await saveAssumptions({ ...current, hours: next });
+      console.log(`Removed: ${name}`);
+    } else die(USAGE);
+  } else if (command === 'assume') {
+    const current = await loadAssumptions();
+    const next = { ...current };
+    for (const pair of rest) {
+      const [key, value] = pair.split('=');
+      if (!(key in DEFAULTS) || key === 'hours' || value == null) die(`Unknown setting "${pair}". Settings: ${Object.keys(DEFAULTS).filter((k) => k !== 'hours').join(', ')}`);
+      next[key] = key === 'includeNoCategory' ? value === 'true' : Number(value);
+    }
+    const saved = await saveAssumptions(next);
+    const bad = rest.map((p) => p.split('=')).filter(([k, v]) => k !== 'includeNoCategory' && saved[k] !== Number(v));
+    if (bad.length) die(`Out of range, not saved: ${bad.map((b) => b.join('=')).join(', ')}`);
+    console.log(Object.entries(saved).filter(([k]) => k !== 'hours').map(([k, v]) => `${k}=${v}`).join('  '));
+  }
   else die(`Unknown command "${command}".\n\n${USAGE}`);
 } catch (e) {
   die(e && e.message ? e.message : 'Something went wrong.');

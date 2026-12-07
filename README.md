@@ -82,6 +82,8 @@ pulls again.
 |---|---|---|
 | **Overview** | Completion rate, open work, what needs your attention, departments, weekly flow, most common work, priority | What counts as "needs help": completion %, how old is old, share of old work, how slow is slow |
 | **Hiring** | Hiring index, trigger, staff needed now and ahead, what drives it, month by month | Department counted, staff, sustainable orders per person, growth, new sites and size, look-ahead, backlog months, trigger level and months, effort weights |
+| **Workload** | Technicians needed from hours of work (the usual way facilities teams size themselves), with a unit-ratio cross-check | Hands-on hours per kind of work (measured or estimate), a technician's year, preventive work, room turns, on-call, contractors, units |
+| **How it works** | The same explanation as FORMULAS.md, inside the app, with your current figures filled into each equation | none |
 | **Trends** | Weekly volume with forecast, and the three regression questions | Department, forecast length (4, 8 or 13 weeks) |
 | **Sites** | Every site with its status, and the longest-waiting orders | Search, status, sort order |
 | **Work types** | Every kind of work, most common, priority | Department, status, sort order |
@@ -226,6 +228,14 @@ completion date; completion date but not done; category not written "Dept - Type
 blank; no due date; done with no logged time; open more than 90 days; done within 5 minutes of creation; possible
 duplicate. Control totals show every row received and where it went.
 
+## Headcount from hours of work
+
+Open **Workload**, enter the hands-on hours one order of each kind takes, tick **Measured** where it came from timing
+real work, and press **Save hours**. Add preventive work, room turns and on-call time under the screen's settings.
+Time logged in MaintainX is used by itself once there are five finished orders of a kind. No headcount appears until
+90% of orders have hours, and it is labelled a draft until most hours are measured and the other work is added.
+From the command line: `node cli.mjs hours set "Maintenance · Plumbing" 2.5 --measured`.
+
 ## Read this before you quote a number
 
 - **No logged labor time, no hours-based answer.** When this was built, completed orders had no logged time and
@@ -249,7 +259,8 @@ duplicate. Control totals show every row received and where it went.
 - Elsewhere, set the environment variable `MAINTAINX_API_KEY`.
 - Only `GET` requests go to MaintainX. Order titles, descriptions, people's names, emails and phone numbers are never requested.
 - The page works only on this computer (`127.0.0.1`). It has no sign-in: **do not expose it to a network.**
-- Pulled orders are held in memory until **Clear** or until it stops. The only files written are the PDFs you ask for.
+- Pulled orders are held in memory until **Clear** or until it stops. The only files written are the PDFs you ask for and
+  `Documents/MaintainX Calculator/assumptions.json` (the hours and year settings you type; no work order data).
 - PDFs contain site names and order numbers. Treat them as internal.
 - Never commit PDFs, exports or keys to this repository (`.gitignore` covers the usual ones).
 

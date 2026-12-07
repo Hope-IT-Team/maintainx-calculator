@@ -74,3 +74,6 @@ table.answers{font-size:9pt;margin:0}table.answers th{font-size:9pt}table.answer
 .checks ul.plain{margin:1pt 0}.checks li{margin:0}.checks h3{margin:4pt 0 1pt}
 /* table columns hidden on phones still print */
 th.opt,td.opt{display:table-cell}
+
+pre.eq{white-space:pre-wrap;font:7.6pt/1.4 ui-monospace,Menlo,monospace;background:var(--panel2);padding:4pt 6pt;border-radius:4pt;margin:3pt 0}
+.live{font-size:8.6pt;border-left:2pt solid var(--mint);padding-left:5pt}

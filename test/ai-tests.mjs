@@ -50,7 +50,7 @@ const MXKEY = 'TESTKEY-abcdefghijklmnop-0123456789';
 const mx = await startFake({ orders: sampleOrders({ now: new Date() }), token: MXKEY });
 const outDir = await mkdtemp(path.join(os.tmpdir(), 'mxexp-'));
 const PORT = 3413, log = [];
-const child = spawn(process.execPath, ['server.mjs'], { cwd: ROOT, env: { ...process.env, MAINTAINX_API_KEY: '', MXC_KEYCHAIN: '/nonexistent/test.keychain', PORT: String(PORT), OR_TEST_BASE: `http://127.0.0.1:${fake.address().port}/api/v1`, MX_TEST_BASE: `http://127.0.0.1:${mx.port}/v1`, EXPORT_DIR: outDir, NO_OPEN: '1' } });
+const child = spawn(process.execPath, ['server.mjs'], { cwd: ROOT, env: { ...process.env, MAINTAINX_API_KEY: '', MXC_KEYCHAIN: '/nonexistent/test.keychain', ASSUMPTIONS_FILE: path.join(os.tmpdir(), `mx-assume-ai-${process.pid}.json`), PORT: String(PORT), OR_TEST_BASE: `http://127.0.0.1:${fake.address().port}/api/v1`, MX_TEST_BASE: `http://127.0.0.1:${mx.port}/v1`, EXPORT_DIR: outDir, NO_OPEN: '1' } });
 await new Promise((resolve, reject) => { child.stdout.on('data', (x) => { log.push(String(x)); if (String(x).includes('MaintainX Calculator: http')) resolve(); }); child.stderr.on('data', (x) => log.push(String(x))); setTimeout(() => reject(new Error('server did not start')), 8000); });
 
 function call(method, urlPath, body, headers = {}) {

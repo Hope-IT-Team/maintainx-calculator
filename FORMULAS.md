@@ -70,10 +70,27 @@ Staff needed now  = (d + E ÷ [6 months]) ÷ P
 Hires             = round up (Staff needed) − N                         (never below 0)
 
 Month k ahead     = d × (1 + growth × k ÷ 12) + [new sites] × orders per site
+                    + E ÷ clearing months   (while k is within them)
 Staff needed (k)  = Month k ÷ P
 growth            = [yours], else from a straight line through monthly S: slope × 12 ÷ average, only if p < 0.05, else 0
 orders per site   = small / typical / large = your 25th / 50th / 85th percentile site, per month
 ```
+
+## Level 5b: technicians needed from hours of work (Workload screen)
+
+```
+Orders a month     = average of the last 3 full months, per kind of work, for the counted department
+Hours per order    = [typed: measured or estimate], else median logged time (5+ finished orders), else not set
+Hours on orders    = Σ (orders a month × hours per order)
+Work a month       = Hours on orders × (1 − [contractor %]) + [preventive h] + [turns × h per turn] + [on-call h]
+One technician     = ([paid 2080] − [time off 304]) × (1 − [travel 10%] − [other 16%]) ÷ 12   = 109.5 h by default
+Technicians needed = Work a month ÷ One technician            shown only when 90%+ of orders have hours
+Range              = hours on orders 25% lower and higher
+Unit cross-check   = units ÷ 50  and  units ÷ 100             (conventions, not standards)
+```
+
+The figure is labelled a **draft** while under 60% of orders use measured hours, or while no preventive, room-turn
+or on-call time has been added.
 
 ## Level 6: trends (regression on weekly totals)
 
@@ -108,12 +125,8 @@ Utilization      = month's demand hours ÷ Capacity
 Staff by hours   = (avg demand hours, last 3 months + backlog hours ÷ 3) ÷ (173.33 × productive × [target 85%])
 ```
 
-## Two things to know before quoting a staff number
+## Before quoting the history-based staff number
 
-1. **With "sustainable" learned from history, your staff count does not change the index.** `N` cancels out of
-   indicator 4, and "staff needed" is simply your number multiplied by (demand ÷ what the team usually completes).
-   In a test, entering 10, 25 or 40 staff gave the same index and "needed" was 1.21 times the number entered each time.
-   So the model measures **pressure** (how far demand is above what you usually finish), not how many people the work
-   truly requires. For a real headcount, set "orders one person can sustain" from an agreed standard or a time study.
-2. **The month-ahead forecast does not include clearing the extra backlog**, while "staff needed now" does. So month 1
-   can read slightly lower than "now" even with no change in demand.
+**With "sustainable" learned from history, your staff count does not change the index.** It cancels out of indicator 4,
+and "staff needed" is your number multiplied by (demand ÷ what the team usually completes). It measures **pressure**,
+not how many people the work requires. For a headcount from the work itself, use Level 5b.

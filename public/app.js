@@ -6,8 +6,9 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const V = window.MXViews;
   const { esc, pill } = V;
-  const TITLES = { overview: 'Overview', hiring: 'Hiring', trends: 'Trends', sites: 'Sites', work: 'Work types', quality: 'Data quality', briefing: 'AI briefing', setup: 'Data & settings' };
-  const FIGURES = ['overview', 'hiring', 'trends', 'sites', 'work', 'quality'];
+  const TITLES = { methods: 'How it works', workload: 'Workload', overview: 'Overview', hiring: 'Hiring', trends: 'Trends', sites: 'Sites', work: 'Work types', quality: 'Data quality', briefing: 'AI briefing', setup: 'Data & settings' };
+  const FIGURES = ['overview', 'hiring', 'workload', 'trends', 'sites', 'work', 'quality', 'methods'];
+  const YEAR = ['paidHours', 'timeOffHours', 'travelPct', 'otherPct', 'pmHoursMonth', 'turnsMonth', 'turnHours', 'onCallHoursMonth', 'contractorPct', 'units'];
 
   let data = null;       // what the server last sent
   let section = 'overview';
@@ -34,7 +35,7 @@
     try {
       const saved = JSON.parse(localStorage.getItem('mxc-view') || '{}');
       for (const id of REMEMBER) if (saved[id] != null) $(id).value = saved[id];
-      for (const c of $$('[data-include]')) if (saved.include && saved.include[c.dataset.include] === false) c.checked = false;
+      for (const c of $$('[data-include]')) if (saved.include && typeof saved.include[c.dataset.include] === 'boolean') c.checked = saved.include[c.dataset.include];
       if (saved.passed === false) $('#q-passed').checked = false;
     } catch { /* ignore a damaged note */ }
   }
@@ -58,10 +59,10 @@
     return {};
   }
   function draw() {
-    for (const el of $$('.needs-data')) el.classList.toggle('hidden', !data || (el.id === 'hiringSettings' && !!data.site));
+    for (const el of $$('.needs-data')) el.classList.toggle('hidden', !data || ((el.id === 'hiringSettings' || el.id === 'workSettings') && !!data.site));
     if (!FIGURES.includes(section)) return;
     const target = $(`#v-${section}`);
-    if (!data) {
+    if (!data && section !== 'methods') { // "How it works" can be read before any pull
       target.innerHTML = '<article class="panel empty"><h2>No data yet</h2><p>Pull your work orders from MaintainX to fill the dashboard.</p><p><button type="button" class="primary" data-go="setup">Connect and pull</button></p></article>';
       return;
     }
@@ -69,7 +70,7 @@
     widths(target);
   }
   function header() {
-    if (!data) { $('#asof').textContent = 'Not connected yet'; $('#site').disabled = true; $('#pdf').disabled = true; return; }
+    if (!data || !data.report) { $('#asof').textContent = 'Not connected yet'; $('#site').disabled = true; $('#pdf').disabled = true; return; }
     const R = data.report;
     $('#asof').innerHTML = `${pill('LIVE', 'ok')} as of ${esc(R.asOfPacific)} (Pacific) &middot; last ${esc(R.windowDays)} days${data.site ? ` &middot; ${esc(data.site)}` : ''}${(data.meta.notes || []).map((n) => ` &middot; <span class="warn">${esc(n)}</span>`).join('')}`;
     $('#site').disabled = false; $('#pdf').disabled = false;
@@ -102,7 +103,30 @@
       }
     }
   }
-  function show(next) { data = next; pickers(); header(); draw(); }
+  function assumptionBoxes() {
+    const A = data.assumptions;
+    if (!A) return;
+    for (const k of YEAR) $(`#a-${k}`).value = String(A[k]);
+    $('#a-includeNoCategory').checked = !!A.includeNoCategory;
+  }
+  function show(next) { data = next; pickers(); assumptionBoxes(); header(); draw(); }
+
+  // ---------- workload: hours per kind of work and the technician's year ----------
+  // starting guesses by kind of work, offered only when asked for and always marked as estimates
+  const GUESS = [[/major/, 6], [/hvac|heating|cooling/, 3.5], [/paint|drywall/, 3], [/plumb|applian/, 2.5], [/electric/, 2], [/door|lock|hardware|general|misc|cosmetic|equipment/, 1.5]];
+  const guessFor = (name) => { const t = String(name).toLowerCase(); const hit = GUESS.find(([re]) => re.test(t)); return hit ? hit[1] : 1.5; };
+  const yearBody = () => ({ ...Object.fromEntries(YEAR.map((k) => [k, $(`#a-${k}`).value])), includeNoCategory: $('#a-includeNoCategory').checked });
+  // only the boxes that changed are sent, so hours saved for other departments are left alone
+  function hoursChanges() {
+    const out = {};
+    for (const box of $$('#v-workload input[data-wt]')) {
+      const name = box.dataset.wt;
+      const tick = $$('#v-workload input[data-wm]').find((c) => c.dataset.wm === name);
+      const measured = !!(tick && tick.checked);
+      if (box.value !== box.dataset.was || measured !== (box.dataset.measured === '1')) out[name] = box.value === '' ? null : { hours: box.value, measured };
+    }
+    return out;
+  }
 
   // ---------- pulling and recalculating ----------
   const rulesBody = () => ({ completionPct: $('#r-completion').value, agedDays: $('#r-days').value, agedSharePct: $('#r-share').value, slowFactor: $('#r-slow').value });
@@ -238,7 +262,23 @@
   }
 
   // ---------- wiring ----------
-  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest ? e.target : null;
+    if (!t) return;
+    const go_ = t.closest('[data-go]'); if (go_) go(go_.dataset.go);
+    const act = t.closest('[data-act]');
+    if (!act) return;
+    if (act.dataset.act === 'guess-hours') {
+      for (const box of $$('#v-workload input[data-wt]')) if (box.value === '' && !/logged/.test(box.placeholder)) box.value = String(guessFor(box.dataset.wt));
+      status('Starting guesses filled in as estimates. Adjust them, then press Save hours.');
+    }
+    if (act.dataset.act === 'save-hours') {
+      const hours = hoursChanges();
+      if (!Object.keys(hours).length) { status('No hours changed.'); return; }
+      recalc('/api/assumptions', { hours }, 'Hours saved.');
+    }
+  });
+  $('#wf').addEventListener('submit', (e) => { e.preventDefault(); recalc('/api/assumptions', yearBody(), 'Saved. Workload recalculated.'); });
   window.addEventListener('hashchange', () => go(location.hash.slice(1)));
   $('#f').addEventListener('submit', (e) => { e.preventDefault(); pull(); });
   $('#refresh').addEventListener('click', pull);

@@ -11,6 +11,11 @@ import { sampleOrders, liveShapedOrders } from './sample.mjs';
 import { linreg, tPValue, tCritical } from '../lib/stats.mjs';
 import { parseCategory } from '../lib/insights.mjs';
 import { drawReport } from '../lib/draw.mjs';
+import { workload, productiveHours } from '../lib/workload.mjs';
+import { clean, DEFAULTS } from '../lib/assumptions.mjs';
+import os from 'node:os';
+import { rmSync } from 'node:fs';
+const ASSUME = path.join(os.tmpdir(), `mx-assume-${process.pid}.json`);
 import { hiring, hiringIndex, scoreMonths, complexity, SCORE, band } from '../lib/hiring.mjs';
 import { resolveBase, redact, OFFICIAL_BASE } from '../lib/mx-client.mjs';
 import { startFake } from './fake-mx.mjs';
@@ -143,6 +148,54 @@ ok(grow.forecast.length === 12 && grow.forecast[11].staffNeeded > F.forecast[5].
 ok(hiring(yearOfOrders, { now: NOW, windowDays: 365, fte: 25, perFte: F.perFte * 3 }).required < F.required, 'a higher sustainable rate needs fewer people');
 ok(!hiring(yearOfOrders, { now: NOW, windowDays: 90, fte: 25 }).available, 'ninety days is not enough for the signal');
 
+console.log('Workload method');
+eq(Math.round(productiveHours(DEFAULTS)), 1314, 'the default technician year is (2080 - 304) x 74% = 1314 hours');
+const order = (id, month, cat, extra = {}) => ({ id, sequentialId: id, status: 'DONE', priority: 'NONE', type: 'REACTIVE', createdAt: `2026-${month}-10T18:00:00Z`, completedAt: `2026-${month}-12T18:00:00Z`, categories: [cat], location: { id: 1, name: 'S' }, ...extra });
+const tinyWork = [];
+let oid = 1;
+for (const month of ['09', '10', '11']) {
+  for (let i = 0; i < 100; i++) tinyWork.push(order(oid++, month, 'M - Plumbing Standard'));
+  for (let i = 0; i < 50; i++) tinyWork.push(order(oid++, month, 'M - Cosmetic Standard'));
+  for (let i = 0; i < 30; i++) tinyWork.push(order(oid++, month, 'IT - Standard IT'));
+  for (let i = 0; i < 20; i++) tinyWork.push({ ...order(oid++, month, 'x'), categories: [] });
+}
+const wl = (assumptions, extra = {}) => workload(tinyWork, { now: NOW, windowDays: 120, fte: 3, assumptions, ...extra });
+const none = wl({});
+ok(none.dept === 'Maintenance' && none.ordersPerMonth === 150 && !none.complete && none.technicians === null && none.atLeast === 0, 'no hours entered: maintenance orders counted, no headcount');
+const half = wl({ hours: { 'Maintenance · Cosmetic': { hours: 3 } } });
+ok(!half.complete && half.technicians === null && half.atLeast > 1, 'a third of orders covered: still no headcount, only an at-least figure');
+const both = { hours: { 'Maintenance · Plumbing': { hours: 2, measured: true }, 'Maintenance · Cosmetic': { hours: 1 } } };
+const full = wl(both);
+ok(full.complete && full.orderHours === 250 && full.monthlyHours === 250 && full.technicians === 2.3 && full.hires === 0, '100 x 2h + 50 x 1h = 250 h; / 109.5 = 2.3 technicians', JSON.stringify([full.orderHours, full.technicians]));
+ok(Math.abs(full.measuredShare - 0.667) < 0.001, 'two thirds of orders rest on measured hours');
+const busy = wl({ ...both, contractorPct: 20, pmHoursMonth: 100, turnsMonth: 10, turnHours: 4, onCallHoursMonth: 20, units: 500 });
+ok(busy.contractorHours === 50 && busy.extraHours === 160 && busy.monthlyHours === 360 && busy.hires === 1, '250 - 20% contractors + 100 + 40 + 20 = 360 h, so one short of 3.3', JSON.stringify([busy.monthlyHours, busy.technicians]));
+ok(busy.low < busy.technicians && busy.technicians < busy.high && busy.ratios.per50 === 10 && busy.ratios.per100 === 5, 'a range, and the unit ratios');
+ok(wl({ ...both, includeNoCategory: true }).ordersPerMonth === 170, 'orders with no category can be counted');
+const logged = workload(tinyWork.map((o) => (o.categories[0] === 'M - Plumbing Standard' ? { ...o, times: [{ type: 'TIME', durationTotal: 5400 }] } : o)), { now: NOW, windowDays: 120, fte: 3, assumptions: { hours: { 'Maintenance · Cosmetic': { hours: 1 } } } });
+ok(logged.complete && logged.rows[0].source === 'logged in MaintainX' && logged.rows[0].hours === 1.5, 'logged time is used by itself once there is enough of it');
+const dirty = clean(JSON.parse('{"travelPct": 500, "paidHours": "abc", "units": 12, "hours": {"a": {"hours": -1}, "__proto__": {"hours": 2}, "b": {"hours": "3", "measured": "yes"}}}'));
+ok(dirty.travelPct === 10 && dirty.paidHours === 2080 && dirty.units === 12 && Object.keys(dirty.hours).join() === 'b' && dirty.hours.b.measured === false, 'bad saved values fall back to defaults');
+const flatF = hiring(yearOfOrders, { now: NOW, windowDays: 365, fte: 25, growthPct: 0 });
+ok(flatF.forecast[0].staffNeeded === flatF.required, 'with no growth, month 1 of the forecast equals staff needed now', `${flatF.forecast[0].staffNeeded} vs ${flatF.required}`);
+
+console.log('Workload and How it works screens');
+const V = await (await import('../lib/draw.mjs')).loadViews();
+const wdata = { meta: { notes: [] }, report: L, hiring: F, workload: workload(yearOfOrders, { now: NOW, windowDays: 365, fte: 25, assumptions: both }), site: '' };
+const clean_ = (html) => !/undefined|NaN|\[object /.test(html);
+ok(clean_(V.workload(wdata)) && V.workload(wdata).includes('data-wt="Maintenance · Plumbing"') && V.workload(wdata).includes('No headcount yet'), 'the workload screen offers a box for each kind of work');
+const how = V.methods(wdata);
+ok(clean_(how) && how.includes('With your figures') && how.includes('Technicians needed  = work a month') && how.includes(`Index = <b>${F.index}</b>`), 'How it works shows the equations with the current figures');
+ok(clean_(V.methods(null)) && V.methods(null).includes('How a report is made') && !V.methods(null).includes('With your figures'), 'and can be read before any pull');
+ok(!/joon|emerald/i.test(how + V.workload(wdata) + V.report(wdata, { methods: true })), 'no personal names appear on screen or in the PDF');
+const withMethods = V.report(wdata, { methods: true });
+ok(clean_(withMethods) && withMethods.includes('How the numbers are calculated') && !V.report(wdata, {}).includes('How the numbers are calculated') && withMethods.includes('Workload: technicians needed'), 'the PDF carries the workload page, and the equations only when asked');
+const guessed = { ...wdata, workload: workload(tinyWork, { now: NOW, windowDays: 120, fte: 25, assumptions: { hours: { 'Maintenance · Plumbing': { hours: 2 }, 'Maintenance · Cosmetic': { hours: 1 } } } }) };
+ok(V.workload(guessed).includes('A draft, not a finding') && V.workload(guessed).includes('likely low') && V.workload(guessed).includes('Technicians (draft)'), 'a headcount from estimates with no other work is labelled a draft');
+const solid = { ...wdata, workload: workload(tinyWork, { now: NOW, windowDays: 120, fte: 3, assumptions: { pmHoursMonth: 50, hours: { 'Maintenance · Plumbing': { hours: 2, measured: true }, 'Maintenance · Cosmetic': { hours: 1, measured: true } } } }) };
+ok(!V.workload(solid).includes('A draft, not a finding'), 'measured hours with other work counted are not');
+rmSync(ASSUME, { force: true });
+
 console.log('Dashboard sections');
 const views = await (await import('../lib/draw.mjs')).loadViews();
 const dash = { meta: { notes: [] }, report: L, hiring: F, site: '' };
@@ -193,7 +246,7 @@ function call(port, method, urlPath, { body, headers = {} } = {}) {
 }
 function startApp(port, env) {
   return new Promise((resolve, reject) => {
-    const log = []; const child = spawn(process.execPath, ['server.mjs'], { cwd: ROOT, env: { ...process.env, MAINTAINX_API_KEY: '', MXC_KEYCHAIN: '/nonexistent/test.keychain', PORT: String(port), ...env } });
+    const log = []; const child = spawn(process.execPath, ['server.mjs'], { cwd: ROOT, env: { ...process.env, MAINTAINX_API_KEY: '', MXC_KEYCHAIN: '/nonexistent/test.keychain', ASSUMPTIONS_FILE: ASSUME, PORT: String(port), ...env } });
     child.stdout.on('data', (d) => { log.push(String(d)); if (String(d).includes('MaintainX Calculator: http')) resolve({ child, log }); });
     child.stderr.on('data', (d) => log.push(String(d)));
     child.on('error', reject); setTimeout(() => reject(new Error('server did not start')), 8000);
@@ -243,6 +296,15 @@ const blank = await call(3411, 'POST', '/api/hiring', { body: { fte: '', perFte:
 ok(blank.status === 200 && blank.json.hiring.fte === 10 && blank.json.hiring.perFteSource !== 'set by you', 'blank dials fall back to the history');
 ok(fake.seen.length > 0 && !A.log.join('').includes(KEY), 'still no key in the log');
 
+const kinds = back.json.workload.rows.map((r) => r.name);
+ok(kinds.length > 1 && back.json.workload.rows.every((r) => r.source === 'logged in MaintainX') && back.json.workload.measuredShare === 1, 'this test data has logged time, so it is used by itself');
+const saved = await call(3411, 'POST', '/api/assumptions', { body: { hours: Object.fromEntries(kinds.map((k) => [k, { hours: 2 }])) }, headers: H3 });
+ok(saved.status === 200 && saved.json.workload.rows.every((r) => r.source === 'estimate' && r.hours === 2) && saved.json.workload.technicians !== back.json.workload.technicians, 'typed hours override the log and recalculate without another pull', saved.text.slice(0, 200));
+const one_ = await call(3411, 'POST', '/api/assumptions', { body: { hours: { [kinds[0]]: null }, travelPct: 20 }, headers: H3 });
+ok(Object.keys(one_.json.assumptions.hours).length === kinds.length - 1 && one_.json.assumptions.travelPct === 20, 'a blank removes one kind of work and leaves the rest');
+ok((await call(3411, 'GET', '/api/assumptions', { headers: { Host: 'localhost:3411' } })).json.assumptions.travelPct === 20, 'the values are kept on disk');
+ok((await call(3411, 'POST', '/api/assumptions', { body: { travelPct: 1 }, headers: { ...H3, Origin: 'http://evil.example' } })).status === 403, 'another web page cannot change them');
+
 const bad = await call(3411, 'POST', '/api/pull', { body: { ...settings, apiKey: 'WRONGKEY-abcdefghijklmnop-999' }, headers: { ...J, Host: 'localhost:3411' } });
 ok(bad.status === 401 && /refused the key/.test(bad.json.error) && !bad.text.includes('WRONGKEY'), 'a wrong key gets a plain 401 message that does not echo the key');
 const short = await call(3411, 'POST', '/api/pull', { body: { ...settings, apiKey: 'abc' }, headers: { ...J, Host: 'localhost:3411' } });
@@ -263,7 +325,7 @@ ok(!/sample/i.test(page.text), 'the page offers no sample data');
 ok(fake.seen.every((r) => r.query.includes('expand=time_items')), 'time_items is requested as well as times');
 const nf = await call(3411, 'GET', '/lib/kpi.mjs', { headers: { Host: 'localhost:3411' } });
 ok(nf.status === 404, 'source files are not served');
-A.child.kill();
+A.child.kill(); rmSync(ASSUME, { force: true });
 
 console.log('Ceiling on a runaway pull');
 const B = await startApp(3412, { MX_TEST_BASE: base, MX_MAX_ORDERS: '300' });
