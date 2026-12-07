@@ -72,10 +72,10 @@ Open **MaintainX Calculator** from Applications (or double-click `launch.command
 
 1. **Maintenance staff (FTE):** the number of people who actually do these work orders. The hiring figures depend on it.
 2. **Productive time %** and **Target utilization %** only matter once labor time is logged; leave them.
-2. **Look back:** use **365 days**. The hiring signal needs at least four full months, regression at least 12 weeks.
-3. Press **Pull from MaintainX**. Leave the key box empty if you saved a key. A year of orders takes under a minute.
-4. **Report for:** all sites, or one site.
-5. **Adjust the levels** and press **Update forecast**. No new pull is needed.
+3. **Look back:** use **365 days**. The hiring signal needs at least four full months, regression at least 12 weeks.
+4. Press **Pull from MaintainX**. Leave the key box empty if you saved a key. A year of orders takes under a minute.
+5. **Report for:** all sites, or one site.
+6. **Adjust the levels** and press **Update forecast**. No new pull is needed.
 
 | Level | What it means | Blank means |
 |---|---|---|
@@ -88,8 +88,8 @@ Open **MaintainX Calculator** from Applications (or double-click `launch.command
 | Months to clear extra backlog | How fast to work off the pile above normal | 6 |
 | Count harder work as more | Plumbing, electrical, HVAC weigh more | Every order counts as one |
 
-6. Press **Export PDF**. It is saved in `Documents/MaintainX Calculator/` and opened.
-7. **Clear** removes the figures from the page and from memory.
+7. Press **Export PDF**. It is saved in `Documents/MaintainX Calculator/` and opened.
+8. **Clear** removes the figures from the page and from memory.
 
 The desktop app stops itself after 60 minutes without use. `launch.command` runs until you close its window.
 
