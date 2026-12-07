@@ -236,6 +236,10 @@ Time logged in MaintainX is used by itself once there are five finished orders o
 90% of orders have hours, and it is labelled a draft until most hours are measured and the other work is added.
 From the command line: `node cli.mjs hours set "Maintenance · Plumbing" 2.5 --measured`.
 
+## Set MaintainX up so the figures are good
+
+The one-page checklist for whoever administers MaintainX is in [MAINTAINX-SETUP.md](MAINTAINX-SETUP.md).
+
 ## Read this before you quote a number
 
 - **No logged labor time, no hours-based answer.** When this was built, completed orders had no logged time and
