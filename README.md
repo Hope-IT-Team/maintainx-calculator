@@ -144,7 +144,7 @@ acceptable for your data, use the page instead.
 
 ## How the numbers are calculated
 
-All dates, weeks and months are Pacific time.
+The full set of formulas, level by level, is in [FORMULAS.md](FORMULAS.md). All dates, weeks and months are Pacific time.
 
 ### Basics
 
@@ -233,6 +233,8 @@ duplicate. Control totals show every row received and where it went.
 - **The hiring signal is a signal.** The cut-offs and weights are proposals that have not been validated against real
   hiring outcomes. Do not build a case on one month; use the three-month rule.
 - **It can never say you have too many people.** "Sustainable" is learned from your own team's months.
+- **Learned from history, "staff needed" scales with the staff number you enter** and the index does not depend on
+  it. It measures pressure, not how many people the work truly requires. Set the sustainable rate yourself for that.
 - **It assumes today's headcount for every past month.** MaintainX does not give staffing history.
 - **Count the right orders.** IT and vendor orders are not maintenance technicians' work. Orders with no category are
   not counted when you pick one department.
