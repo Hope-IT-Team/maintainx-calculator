@@ -67,35 +67,38 @@ If you move the folder later, build the app again.
 
 ## Use it
 
-Open **MaintainX Calculator** from Applications (or double-click `launch.command`). A page opens in your browser at
-`http://localhost:3400`.
+Open **MaintainX Calculator** from Applications (or double-click `launch.command`). A dashboard opens in your browser
+at `http://localhost:3400`.
 
-1. **Maintenance staff (FTE):** the number of people who actually do these work orders. The hiring figures depend on it.
-2. **Productive time %** and **Target utilization %** only matter once labor time is logged; leave them.
-3. **Look back:** use **365 days**. The hiring signal needs at least four full months, regression at least 12 weeks.
-4. Press **Pull from MaintainX**. Leave the key box empty if you saved a key. A year of orders takes under a minute.
-5. **Report for:** all sites, or one site.
-6. **Adjust the levels** and press **Update forecast**. No new pull is needed.
+**First time:** on **Data & settings**, enter **Maintenance staff (FTE)** (the people who actually do these work
+orders; the hiring figures depend on it), keep **Look back** at **365 days**, and press **Pull from MaintainX**. Leave
+the key box empty if you saved a key. A year of orders takes under a minute. After that, **Refresh data** at the top
+pulls again.
 
-| Level | What it means | Blank means |
+**At the top of every screen:** pick **All sites** or one site, refresh, and **Export PDF** (saved in
+`Documents/MaintainX Calculator/` and opened).
+
+| Screen | What it answers | Its settings |
 |---|---|---|
-| Count orders from | Whose work orders the hiring signal counts | Maintenance |
-| Staff doing that work | Today's headcount for those orders | The number you entered |
-| Orders one person can sustain a month | The benchmark | Learned from your good months |
-| Demand growth, % a year | Where volume is heading | Your own trend, if it is a real one |
-| New sites opening / size | Extra demand from expansion | None |
-| Look ahead | 3, 6 or 12 months | 6 |
-| Months to clear extra backlog | How fast to work off the pile above normal | 6 |
-| Count harder work as more | Plumbing, electrical, HVAC weigh more | Every order counts as one |
+| **Overview** | Completion rate, open work, what needs your attention, departments, weekly flow, most common work, priority | What counts as "needs help": completion %, how old is old, share of old work, how slow is slow |
+| **Hiring** | Hiring index, trigger, staff needed now and ahead, what drives it, month by month | Department counted, staff, sustainable orders per person, growth, new sites and size, look-ahead, backlog months, trigger level and months, effort weights |
+| **Trends** | Weekly volume with forecast, and the three regression questions | Department, forecast length (4, 8 or 13 weeks) |
+| **Sites** | Every site with its status, and the longest-waiting orders | Search, status, sort order |
+| **Work types** | Every kind of work, most common, priority | Department, status, sort order |
+| **Data quality** | Validation checks and control totals | Show or hide passed checks |
+| **AI briefing** | Optional written draft | Key, model, question, privacy and spending limits |
+| **Data & settings** | Connect and pull; what goes in the PDF | Look-back, staff, hours assumptions, PDF sections |
 
-7. Press **Export PDF**. It is saved in `Documents/MaintainX Calculator/` and opened.
-8. **Clear** removes the figures from the page and from memory.
+Settings boxes always show what produced the figures on screen. View choices are remembered in your browser; keys and
+figures are not. Reloading the page keeps the figures until the calculator stops. **Clear data** removes them.
+
+The layout follows the window: a side menu on a laptop, a top menu on a tablet or phone-sized window.
 
 The desktop app stops itself after 60 minutes without use. `launch.command` runs until you close its window.
 
 ### Optional: AI commentary
 
-Under the report there is a box for an [OpenRouter](https://openrouter.ai) key. Pull a report, press **Preview what
+The **AI briefing** screen takes an [OpenRouter](https://openrouter.ai) key. Pull a report, press **Preview what
 will be sent**, read it, then **Send**. Only totals are sent (site names are replaced with "Site 1, Site 2" unless you
 tick the box), routing asks for providers that do not collect or keep data, and there is a spending limit per run.
 A number check flags any figure in the answer that was not in what was sent. Treat the text as a draft.
@@ -296,7 +299,9 @@ line. It does not prove the real services behave the same.
 | `lib/pdf.mjs`, `lib/draw.mjs` | PDF export |
 | `lib/key.mjs` | Keychain |
 | `lib/ai.mjs` | optional AI commentary |
-| `public/` | the page and print layout |
+| `public/views.js` | every figure, for both the dashboard and the PDF |
+| `public/app.js`, `index.html`, `style.css` | the dashboard |
+| `public/print.css` | PDF layout |
 | `test/` | checks and invented test data |
 | `scripts/build-app.sh` | builds the desktop app |
 

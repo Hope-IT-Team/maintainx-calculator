@@ -79,6 +79,7 @@ ok(!redact('failed for secret-key-12345 here', 'secret-key-12345').includes('sec
 import { readFileSync } from 'node:fs';
 ok(!/style\s*=/.test(readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8').replace(/el\.style\.(width|background)/g, '')), 'the page script writes no inline style attributes (CSP would block them)');
 ok(!/style\s*=/.test(readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8')), 'the page HTML has no inline style attributes');
+ok(!/style\s*=/.test(readFileSync(path.join(ROOT, 'public', 'views.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '')), 'the views write no inline style attributes');
 
 // ---------- regression maths against textbook values ----------
 console.log('Regression');
@@ -141,6 +142,26 @@ const grow = hiring(yearOfOrders, { now: NOW, windowDays: 365, fte: 25, perFte: 
 ok(grow.forecast.length === 12 && grow.forecast[11].staffNeeded > F.forecast[5].staffNeeded && grow.forecast[11].hires >= 1, 'turning up growth and adding sites raises staff needed', JSON.stringify([F.forecast[5], grow.forecast[11]]));
 ok(hiring(yearOfOrders, { now: NOW, windowDays: 365, fte: 25, perFte: F.perFte * 3 }).required < F.required, 'a higher sustainable rate needs fewer people');
 ok(!hiring(yearOfOrders, { now: NOW, windowDays: 90, fte: 25 }).available, 'ninety days is not enough for the signal');
+
+console.log('Dashboard sections');
+const views = await (await import('../lib/draw.mjs')).loadViews();
+const dash = { meta: { notes: [] }, report: L, hiring: F, site: '' };
+for (const name of ['overview', 'hiring', 'trends', 'sites', 'work', 'quality']) {
+  const html = views[name](dash, {});
+  ok(html.length > 300 && !/undefined|NaN|\[object /.test(html), `the ${name} section draws cleanly`, (html.match(/.{40}(undefined|NaN|\[object ).{20}/) || [''])[0]);
+}
+ok(views.overview(dash).includes('Needs your attention') && views.overview(dash).includes('Completion rate'), 'the overview leads with what needs attention');
+const one = views.sites(dash, { status: 'Needs help' });
+ok(!one.includes(`pill ok">Keeping up`) && one.includes("Keeping up"), "the site filter lists only the chosen status (the count cards still show all)");
+ok(views.sites(dash, { query: 'zzz-no-such-site' }).includes('No site matches those settings.'), 'a search with no match says so');
+ok(views.hiring({ ...dash, hiring: null, site: 'X' }).includes('whole team'), 'a single site explains why there is no hiring signal');
+const trimmed = views.report(dash, { sites: false, quality: false, work: false });
+ok(trimmed.includes('At a glance') && trimmed.includes('Hiring signal and forecast') && !trimmed.includes('Data checks') && !trimmed.includes('Types of work'), 'the PDF leaves out the sections that are unticked');
+const strict = analyze(yearOfOrders, { now: NOW, windowDays: 365, fte: 25, productivePct: 0.65, targetUtil: 0.95, rules: { lowCompletion: 0.99, agedDays: 7, agedShare: 0.05, slowFactor: 1.2 }, trendDept: 'IT', forecastWeeks: 13 });
+ok(strict.glance.departments.filter((d) => d.verdict === 'Needs help').length > L.glance.departments.filter((d) => d.verdict === 'Needs help').length && strict.glance.headline.over30 >= L.glance.headline.over30, 'stricter rules flag more departments');
+ok(strict.regression.dept === 'IT' && strict.regression.forecast.length === 13, 'the trend can be read for one department and looked further ahead');
+const harder = hiring(yearOfOrders, { now: NOW, windowDays: 365, fte: 25, trigger: 40, triggerMonths: 1 });
+ok(harder.trigger === 40 && harder.triggerMonths === 1, 'the hiring trigger can be set');
 
 console.log('The page draws the report');
 {

@@ -8,83 +8,176 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<div class="wrap">
-  <p class="small">Hope the Mission IT &middot; MaintainX Calculator &middot; <b>live data only</b>, runs on this computer</p>
-  <h1>MaintainX Calculator</h1>
-  <p class="sub">Paste a MaintainX API key, choose how far back to look, and the app pulls your work orders and builds the KPI and staffing report from what comes back.</p>
+<div class="app">
 
-  <div class="card info">
-    <form class="controls" id="f" autocomplete="off">
-      <div class="keyrow">
-        <label for="key">MaintainX API key (typed here it is used once and not saved)</label>
-        <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste MaintainX key here">
+  <aside class="side">
+    <div class="brand"><span class="mark" aria-hidden="true">MX</span><span><b>Maintenance Operations</b><small>MaintainX Calculator</small></span></div>
+    <nav id="nav" aria-label="Sections">
+      <button type="button" data-go="overview">Overview</button>
+      <button type="button" data-go="hiring">Hiring</button>
+      <button type="button" data-go="trends">Trends</button>
+      <button type="button" data-go="sites">Sites</button>
+      <button type="button" data-go="work">Work types</button>
+      <button type="button" data-go="quality">Data quality</button>
+      <button type="button" data-go="briefing">AI briefing</button>
+      <button type="button" data-go="setup">Data &amp; settings</button>
+    </nav>
+    <p class="side-note">Read-only. Runs on this computer.</p>
+  </aside>
+
+  <div class="main">
+    <header class="bar">
+      <div class="title">
+        <h1 id="pageTitle">Overview</h1>
+        <p id="asof" class="small">Not connected yet</p>
       </div>
-      <div><label for="org">Organization ID (only if your key spans several)</label><input id="org" type="text" inputmode="numeric" placeholder="usually empty"></div>
-      <div><label for="win">Look back</label>
-        <select id="win"><option value="90">90 days</option><option value="180" selected>180 days</option><option value="365">365 days</option><option value="30">30 days</option></select></div>
-      <div><label for="fte">Maintenance staff (FTE)</label><input id="fte" type="number" min="1" max="500" step="0.5" value="10"></div>
-      <div><label for="prod">Productive time %</label><input id="prod" type="number" min="20" max="95" step="1" value="65"></div>
-      <div><label for="util">Target utilization %</label><input id="util" type="number" min="50" max="100" step="1" value="85"></div>
-      <div class="actions">
-        <button type="submit" class="primary" id="pull">Pull from MaintainX</button>
-        <button type="button" class="secondary hidden" id="pdf">Export PDF</button>
-        <button type="button" class="secondary" id="clear">Clear</button>
-        <span class="small">Read-only: only GET requests go to MaintainX.</span>
+      <div class="tools">
+        <select id="site" aria-label="Report for" disabled><option value="">All sites</option></select>
+        <button type="button" class="secondary" id="refresh">Refresh data</button>
+        <button type="button" class="primary" id="pdf" disabled>Export PDF</button>
       </div>
-    </form>
+    </header>
     <p id="status" role="status" aria-live="polite" class="small"></p>
-  </div>
 
-  <div class="card info hidden noprint" id="dials">
-    <label for="site">Report for</label>
-    <select id="site"><option value="">All sites</option></select>
-    <div id="forecastDials">
-      <h3>Hiring forecast: adjust the levels</h3>
-      <form class="controls" id="hf" autocomplete="off">
-        <div><label for="dept">Count orders from</label><select id="dept"></select></div>
-        <div><label for="staff">Staff doing that work</label><input id="staff" type="number" min="1" max="500" step="0.5"></div>
-        <div><label for="perfte">Orders one person can sustain a month</label><input id="perfte" type="number" min="0.1" step="0.1"></div>
-        <div><label for="growth">Demand growth, % a year</label><input id="growth" type="number" min="-90" max="500" step="1"></div>
-        <div><label for="newsites">New sites opening</label><input id="newsites" type="number" min="0" max="200" step="1" value="0"></div>
-        <div><label for="size">Size of each new site</label><select id="size"><option value="small">Small</option><option value="typical" selected>Typical</option><option value="large">Large</option></select></div>
-        <div><label for="ahead">Look ahead</label><select id="ahead"><option value="3">3 months</option><option value="6" selected>6 months</option><option value="12">12 months</option></select></div>
-        <div><label for="clearm">Months to clear extra backlog</label><input id="clearm" type="number" min="1" max="36" value="6"></div>
-        <div class="check"><label><input type="checkbox" id="weighted"> Count harder work as more (effort weights)</label></div>
-        <div class="actions"><button type="submit" class="primary" id="update">Update forecast</button><button type="button" class="secondary" id="reset">Reset to history</button></div>
-      </form>
-    </div>
-    <p id="hfStatus" role="status" aria-live="polite" class="small"></p>
-  </div>
+    <main>
+      <!-- Data and settings: connection, assumptions, what goes in the PDF -->
+      <section data-view="setup" class="view">
+        <article class="panel">
+          <h2>Connect and pull</h2>
+          <form class="controls" id="f" autocomplete="off">
+            <div class="keyrow">
+              <label for="key">MaintainX API key (typed here it is used once and not saved)</label>
+              <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste MaintainX key here">
+            </div>
+            <div><label for="win">Look back</label>
+              <select id="win"><option value="30">30 days</option><option value="90">90 days</option><option value="180">180 days</option><option value="365" selected>365 days</option></select></div>
+            <div><label for="fte">Maintenance staff (FTE)</label><input id="fte" type="number" min="1" max="500" step="0.5" value="10"></div>
+            <div><label for="org">Organization ID (usually empty)</label><input id="org" type="text" inputmode="numeric"></div>
+            <div><label for="prod">Productive time % (hours only)</label><input id="prod" type="number" min="20" max="95" step="1" value="65"></div>
+            <div><label for="util">Target utilization % (hours only)</label><input id="util" type="number" min="50" max="100" step="1" value="85"></div>
+            <div class="actions">
+              <button type="submit" class="primary" id="pull">Pull from MaintainX</button>
+              <button type="button" class="secondary" id="clear">Clear data</button>
+              <span class="small">Only GET requests go to MaintainX.</span>
+            </div>
+          </form>
+        </article>
+        <article class="panel">
+          <h2>What goes in the PDF</h2>
+          <p class="small">Page one (the answers) is always included.</p>
+          <div class="checks-row" id="include">
+            <label><input type="checkbox" data-include="hiring" checked> Hiring</label>
+            <label><input type="checkbox" data-include="trends" checked> Trends</label>
+            <label><input type="checkbox" data-include="sites" checked> Sites</label>
+            <label><input type="checkbox" data-include="work" checked> Work types</label>
+            <label><input type="checkbox" data-include="quality" checked> Data quality</label>
+          </div>
+        </article>
+      </section>
 
-  <div class="card info">
-    <h3>AI commentary (OpenRouter)</h3>
-    <p class="small noprint">Optional. Pull a report first. Only totals are sent: no order titles or numbers, no people, no costs. Nothing leaves this computer until you press Send.</p>
-    <form class="controls" id="ai" autocomplete="off">
-      <div class="keyrow">
-        <label for="orkey">OpenRouter API key (kept in memory for this one request, never saved or logged)</label>
-        <input id="orkey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste OpenRouter key here">
-      </div>
-      <div class="keyrow"><label for="model">Model</label><select id="model"><option value="">Loading the model list...</option></select></div>
-      <div class="keyrow"><label for="question">Your question (optional)</label><textarea id="question" rows="2" maxlength="600" placeholder="Example: which trade is under the most strain?"></textarea></div>
-      <div class="check"><label><input type="checkbox" id="zdr" checked> Zero data retention routes only</label></div>
-      <div class="check"><label><input type="checkbox" id="names"> Send real site names</label></div>
-      <div><label for="cap">Most to spend per run ($)</label><input id="cap" type="number" min="0.01" max="5" step="0.01" value="0.25"></div>
-      <div class="actions">
-        <button type="button" class="secondary" id="aiPreview">Preview what will be sent</button>
-        <button type="submit" class="primary" id="aiSend" disabled>Send to OpenRouter</button>
-        <span class="small" id="est"></span>
-      </div>
-    </form>
-    <p id="aiStatus" role="status" aria-live="polite" class="small noprint"></p>
-    <div class="output">
-      <div class="outhead"><h3>AI response</h3><button type="button" class="secondary hidden noprint" id="aiCopy">Copy</button></div>
-      <div id="aiOut" aria-live="polite"><p class="small noprint">The AI's answer will appear here after you press Send.</p></div>
-    </div>
-    <details id="sentBox" class="hidden noprint"><summary>Exactly what will be sent</summary><pre class="pre box" id="sent"></pre></details>
-  </div>
+      <section data-view="overview" class="view">
+        <details class="settings needs-data"><summary>Overview settings: what counts as "needs help"</summary>
+          <form class="controls" id="rules">
+            <div><label for="r-completion">Completion below (%)</label><input id="r-completion" type="number" min="50" max="100" value="85"></div>
+            <div><label for="r-days">Old means open more than (days)</label><input id="r-days" type="number" min="7" max="180" value="30"></div>
+            <div><label for="r-share">Share of open work that is old (%)</label><input id="r-share" type="number" min="5" max="90" value="25"></div>
+            <div><label for="r-slow">Slow means this many times the typical</label><input id="r-slow" type="number" min="1.2" max="5" step="0.1" value="2"></div>
+            <div class="actions"><button type="submit" class="primary">Apply</button><button type="button" class="secondary" id="r-reset">Defaults</button></div>
+          </form>
+        </details>
+        <div id="v-overview"></div>
+      </section>
 
-  <div id="report"></div>
+      <section data-view="hiring" class="view">
+        <details class="settings needs-data" id="hiringSettings"><summary>Hiring settings: adjust the levels</summary>
+          <form class="controls" id="hf" autocomplete="off">
+            <div><label for="dept">Count orders from</label><select id="dept"></select></div>
+            <div><label for="staff">Staff doing that work</label><input id="staff" type="number" min="1" max="500" step="0.5"></div>
+            <div><label for="perfte">Orders one person sustains a month</label><input id="perfte" type="number" min="0.1" step="0.1"></div>
+            <div><label for="growth">Demand growth, % a year</label><input id="growth" type="number" min="-90" max="500" step="1"></div>
+            <div><label for="newsites">New sites opening</label><input id="newsites" type="number" min="0" max="200" step="1" value="0"></div>
+            <div><label for="size">Size of each new site</label><select id="size"><option value="small">Small</option><option value="typical" selected>Typical</option><option value="large">Large</option></select></div>
+            <div><label for="ahead">Look ahead</label><select id="ahead"><option value="3">3 months</option><option value="6" selected>6 months</option><option value="12">12 months</option></select></div>
+            <div><label for="clearm">Months to clear extra backlog</label><input id="clearm" type="number" min="1" max="36" value="6"></div>
+            <div><label for="trigger">Trigger: index at or above</label><input id="trigger" type="number" min="40" max="100" value="70"></div>
+            <div><label for="tmonths">Trigger: months in a row</label><input id="tmonths" type="number" min="1" max="6" value="3"></div>
+            <div class="check"><label><input type="checkbox" id="weighted"> Count harder work as more</label></div>
+            <div class="actions"><button type="submit" class="primary" id="update">Apply</button><button type="button" class="secondary" id="reset">Defaults</button></div>
+          </form>
+        </details>
+        <div id="v-hiring"></div>
+      </section>
+
+      <section data-view="trends" class="view">
+        <details class="settings needs-data"><summary>Trend settings</summary>
+          <form class="controls" id="tf">
+            <div><label for="t-dept">Department</label><select id="t-dept"></select></div>
+            <div><label for="t-weeks">Forecast</label><select id="t-weeks"><option value="4">4 weeks</option><option value="8">8 weeks</option><option value="13">13 weeks</option></select></div>
+          </form>
+        </details>
+        <div id="v-trends"></div>
+      </section>
+
+      <section data-view="sites" class="view">
+        <details class="settings needs-data" open><summary>Site settings</summary>
+          <div class="controls">
+            <div><label for="s-query">Find a site</label><input id="s-query" type="search" placeholder="Part of a name"></div>
+            <div><label for="s-status">Show</label><select id="s-status"><option value="">All</option><option>Needs help</option><option>Watch</option><option>Keeping up</option></select></div>
+            <div><label for="s-sort">Order by</label><select id="s-sort"><option value="need">Most in need</option><option value="volume">Most orders</option><option value="completion">Lowest completion</option><option value="waiting">Most old work</option><option value="slow">Slowest</option><option value="name">Name</option></select></div>
+          </div>
+        </details>
+        <div id="v-sites"></div>
+      </section>
+
+      <section data-view="work" class="view">
+        <details class="settings needs-data" open><summary>Work type settings</summary>
+          <div class="controls">
+            <div><label for="w-dept">Department</label><select id="w-dept"></select></div>
+            <div><label for="w-status">Show</label><select id="w-status"><option value="">All</option><option>Needs help</option><option>Watch</option><option>Keeping up</option></select></div>
+            <div><label for="w-sort">Order by</label><select id="w-sort"><option value="volume">Most orders</option><option value="need">Most in need</option><option value="completion">Lowest completion</option><option value="waiting">Most old work</option><option value="slow">Slowest</option><option value="name">Name</option></select></div>
+          </div>
+        </details>
+        <div id="v-work"></div>
+      </section>
+
+      <section data-view="quality" class="view">
+        <details class="settings needs-data"><summary>Data quality settings</summary>
+          <div class="checks-row"><label><input type="checkbox" id="q-passed" checked> Show checks that passed</label></div>
+        </details>
+        <div id="v-quality"></div>
+      </section>
+
+      <section data-view="briefing" class="view">
+        <article class="panel">
+          <h2>AI briefing (optional, OpenRouter)</h2>
+          <p class="small">Pull data first. Only totals are sent: no order titles or numbers, no people, no costs. Nothing leaves this computer until you press Send.</p>
+          <details class="settings" open><summary>Briefing settings</summary>
+            <form class="controls" id="ai" autocomplete="off">
+              <div class="keyrow"><label for="orkey">OpenRouter API key (kept in memory for this one request, never saved or logged)</label><input id="orkey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste OpenRouter key here"></div>
+              <div class="keyrow"><label for="model">Model</label><select id="model"><option value="">Loading the model list...</option></select></div>
+              <div class="keyrow"><label for="question">Your question (optional)</label><textarea id="question" rows="2" maxlength="600" placeholder="Example: which trade is under the most strain?"></textarea></div>
+              <div class="check"><label><input type="checkbox" id="zdr" checked> Zero data retention routes only</label></div>
+              <div class="check"><label><input type="checkbox" id="names"> Send real site names</label></div>
+              <div><label for="cap">Most to spend per run ($)</label><input id="cap" type="number" min="0.01" max="5" step="0.01" value="0.25"></div>
+              <div class="actions">
+                <button type="button" class="secondary" id="aiPreview">Preview what will be sent</button>
+                <button type="submit" class="primary" id="aiSend" disabled>Send to OpenRouter</button>
+                <span class="small" id="est"></span>
+              </div>
+            </form>
+          </details>
+          <p id="aiStatus" role="status" aria-live="polite" class="small"></p>
+          <div class="output">
+            <div class="outhead"><h3>Briefing</h3><button type="button" class="secondary hidden" id="aiCopy">Copy</button></div>
+            <div id="aiOut" aria-live="polite"><p class="small">The AI's answer will appear here after you press Send.</p></div>
+          </div>
+          <details id="sentBox" class="hidden"><summary>Exactly what will be sent</summary><pre class="pre box" id="sent"></pre></details>
+        </article>
+      </section>
+    </main>
+  </div>
 </div>
+<script src="/views.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

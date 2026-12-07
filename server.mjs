@@ -28,7 +28,7 @@ const PORT = Number(process.env.PORT) || 3400;
 const HOST = '127.0.0.1';
 const MAX_BODY = 16 * 1024;
 const MAX_EXPORT_BODY = 4 * 1024 * 1024; // the report HTML the page sends for the PDF
-const FILES = { '/': ['index.html', 'text/html; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/style.css': ['style.css', 'text/css; charset=utf-8'] };
+const FILES = { '/': ['index.html', 'text/html; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/views.js': ['views.js', 'text/javascript; charset=utf-8'], '/style.css': ['style.css', 'text/css; charset=utf-8'] };
 const MAX_ORDERS = Number(process.env.MX_MAX_ORDERS) || 25000;
 // The desktop app starts the server in the background; it stops itself after this many idle minutes (0 = never).
 const IDLE_MINUTES = Number(process.env.IDLE_MINUTES) || 0;
@@ -63,11 +63,28 @@ let last = null;       // { orders, settings, now, truncated, notes, meta, site,
 // Added 2026-12-07 ("sr director needs to pull reports on demand"): the pulled orders stay IN MEMORY so a site view or a
 // different forecast can be made without another pull. No titles, names or descriptions are in them. Never written to disk.
 const siteOf = (o) => (o.location && o.location.name) || 'No location';
-const view = () => ({ meta: last.meta, report: last.report, hiring: last.hiring, site: last.site, sites: last.sites });
+const view = () => ({ meta: last.meta, report: last.report, hiring: last.hiring, site: last.site, sites: last.sites, settings: last.settings });
+// section settings from the dashboard: the needs-help rules, which department the trend reads, how far it looks
+function sectionPrefs(body, current = {}) {
+  const within = (v, lo, hi) => (v !== '' && v != null && Number.isFinite(Number(v)) && Number(v) >= lo && Number(v) <= hi ? Number(v) : null);
+  const next = { ...current };
+  if (body.rules && typeof body.rules === 'object') {
+    const rules = {};
+    const low = within(body.rules.completionPct, 50, 100), days = within(body.rules.agedDays, 7, 180), share = within(body.rules.agedSharePct, 5, 90), slow = within(body.rules.slowFactor, 1.2, 5);
+    if (low != null) rules.lowCompletion = low / 100;
+    if (days != null) rules.agedDays = Math.round(days);
+    if (share != null) rules.agedShare = share / 100;
+    if (slow != null) rules.slowFactor = slow;
+    next.rules = rules;
+  }
+  if (typeof body.trendDept === 'string') next.trendDept = body.trendDept.slice(0, 40);
+  if (body.forecastWeeks != null) next.forecastWeeks = Number(body.forecastWeeks);
+  return next;
+}
 function setView(site) {
   const orders = site ? last.orders.filter((o) => siteOf(o) === site) : last.orders;
   last.site = site; last.viewOrders = orders;
-  last.report = analyze(orders, { ...last.settings, now: last.now, truncated: last.truncated });
+  last.report = analyze(orders, { ...last.settings, ...(last.prefs || {}), now: last.now, truncated: last.truncated });
   // the hiring signal is about the whole team, so it is not shown for a single site
   // keep the levels the person set: switching to a site and back must not silently reset the forecast
   last.hiring = site ? null : forecastFor(orders);
@@ -80,7 +97,7 @@ function forecastFor(orders) {
 function dials(body) {
   const num = (v, lo, hi) => (v === '' || v == null || !Number.isFinite(Number(v)) || Number(v) < lo || Number(v) > hi ? undefined : Number(v));
   return { dept: typeof body.dept === 'string' ? body.dept.slice(0, 40) : undefined, weighted: body.weighted === true, fte: num(body.fte, 1, 500), perFte: num(body.perFte, 0.1, 10000),
-    growthPct: num(body.growthPct, -90, 500), newSites: num(body.newSites, 0, 200), siteSize: ['small', 'typical', 'large'].includes(body.siteSize) ? body.siteSize : 'typical', months: num(body.months, 1, 12), clearMonths: num(body.clearMonths, 1, 36) };
+    growthPct: num(body.growthPct, -90, 500), newSites: num(body.newSites, 0, 200), trigger: num(body.trigger, 40, 100), triggerMonths: num(body.triggerMonths, 1, 6), siteSize: ['small', 'typical', 'large'].includes(body.siteSize) ? body.siteSize : 'typical', months: num(body.months, 1, 12), clearMonths: num(body.clearMonths, 1, 36) };
 }
 let preview = null;    // { id, messages, data, siteMap, question }
 let modelCache = null; // { at, list }
@@ -95,8 +112,9 @@ async function ai(url, body, res) {
   if (url.pathname === '/api/clear') { last = null; preview = null; return send(res, 200, { cleared: true }); }
   if (!last) return fail(res, 400, 'Pull a report first, then preview.');
   if (url.pathname === '/api/view') {
-    const site = typeof body.site === 'string' ? body.site : '';
+    const site = typeof body.site === 'string' ? body.site : last.site;
     if (site && !last.sites.includes(site)) return fail(res, 400, 'That site is not in this pull.');
+    last.prefs = sectionPrefs(body, last.prefs);
     setView(site); preview = null;
     return send(res, 200, view());
   }
@@ -151,6 +169,11 @@ function settings(body) {
 async function handle(req, res) {
   const url = new URL(req.url, `http://${HOST}:${PORT}`);
   lastSeen = Date.now();
+  if (req.method === 'GET' && url.pathname === '/api/current') {
+    // reloading the page should not lose the figures already pulled into memory
+    if (!sameOrigin(req)) return fail(res, 403, 'This server only answers its own page.');
+    return send(res, 200, last ? view() : { empty: true });
+  }
   if (req.method === 'GET' && url.pathname === '/api/key-status') {
     if (!sameOrigin(req)) return fail(res, 403, 'This server only answers its own page.');
     return send(res, 200, { saved: !!keySource() }); // whether, never what
