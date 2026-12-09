@@ -28,7 +28,7 @@ MaintainX** (it only reads).
 ## Get it
 
 ```bash
-git clone git@github.com:Hope-IT-Team/maintainx-calculator.git
+git clone https://github.com/Hope-IT-Team/maintainx-calculator.git
 ```
 
 Or, on the GitHub page, **Code → Download ZIP**. To update a clone later, run `git pull` inside the folder, then restart
